@@ -3,6 +3,7 @@
 import React, { useCallback, useId } from "react";
 
 interface DualRangeSliderProps {
+  side: "buy" | "sell";
   min: number;
   max: number;
   step?: number;
@@ -15,6 +16,7 @@ interface DualRangeSliderProps {
 }
 
 export const DualRangeSlider: React.FC<DualRangeSliderProps> = ({
+  side,
   min,
   max,
   step = 1,
@@ -31,7 +33,7 @@ export const DualRangeSlider: React.FC<DualRangeSliderProps> = ({
   const safeMin = Math.max(min, Math.min(valueMin, max));
   const safeMax = Math.max(min, Math.min(valueMax, max));
 
-  // Tính toán phần trăm vị trí để hiển thị thanh đỏ
+  // Tính toán phần trăm vị trí để hiển thị khoảng đang chọn
   const range = max - min || 1;
   const leftPercent = Math.min(100, Math.max(0, ((safeMin - min) / range) * 100));
   const rightPercent = Math.min(100, Math.max(0, ((safeMax - min) / range) * 100));
@@ -75,9 +77,8 @@ export const DualRangeSlider: React.FC<DualRangeSliderProps> = ({
         {/* Track nền xám đen */}
         <div className="absolute inset-x-0 h-1 rounded-full bg-slate-800" />
 
-        {/* Thanh Highlight màu Đỏ/Coral chuẩn DNSE (#e04f44) */}
         <div
-          className="absolute h-1 rounded-full bg-[#e04f44]"
+          className={`absolute h-1 rounded-full ${side === "buy" ? "bg-emerald-500" : "bg-[#e04f44]"}`}
           style={{
             left: `${leftPercent}%`,
             width: `${Math.max(0, rightPercent - leftPercent)}%`,

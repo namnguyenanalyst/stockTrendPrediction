@@ -1,5 +1,7 @@
 "use client";
 
+import { activeConditions, createEmptyStrategyConditions, conditionIssue, type Side } from "@/lib/conditionValidation";
+
 import {
   formatBacktestMetric,
   formatRewardRiskRatio,
@@ -151,23 +153,19 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
     "MWG",
   ]);
 
-  // Bộ điều kiện Mua / Bán chuẩn DNSE
-  const [buyConditions, setBuyConditions] = useState<BacktestConditionFilter>({
-    market_condition: "all",
-    use_ma: true,
-    use_rsi: true,
-    rsi_threshold: 45,
-    use_volume_spike: false,
-  });
+  const [buyConditions, setBuyConditions] = useState(() => createEmptyStrategyConditions().buy);
+  const [sellConditions, setSellConditions] = useState(() => createEmptyStrategyConditions().sell);
+  const [hint, setHint] = useState<string | null>(null);
+  const guide = { current: hint, select: setHint, ai: useAdvancedSettings };
+  const issue = conditionIssue(buyConditions, sellConditions);
 
-  const [sellConditions, setSellConditions] = useState<BacktestConditionFilter>({
-    market_condition: "all",
-    use_rsi: false,
-    rsi_sell_threshold: 70,
-    take_profit_pct: 0.15, // +15%
-    stop_loss_pct: 0.07, // -7%
-    trailing_stop_pct: 0.05, // 5% từ đỉnh
-  });
+  function applyConditions(side: Side, next: BacktestConditionFilter) {
+    const previous = activeConditions(side === "buy" ? buyConditions : sellConditions, side);
+    const added = activeConditions(next, side).find(key => !previous.includes(key));
+    setHint(added ? side + "-" + added : null);
+    if (side === "buy") setBuyConditions(next);
+    else setSellConditions(next);
+  }
 
   // Modals state
   const [isBuyModalOpen, setIsBuyModalOpen] = useState<boolean>(false);
@@ -300,19 +298,8 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
                 slippage_rate:
                   typeof params.slippage_rate === "number" ? params.slippage_rate : undefined,
                 use_advanced_settings: Boolean(params.use_advanced_settings),
-                buy_conditions: (params.buy_conditions as BacktestConditionFilter) || {
-                  market_condition: "all",
-                  use_ma: true,
-                  use_rsi: true,
-                  rsi_threshold: 45,
-                  use_volume_spike: false,
-                },
-                sell_conditions: (params.sell_conditions as BacktestConditionFilter) || {
-                  take_profit_pct: 0.15,
-                  stop_loss_pct: 0.07,
-                  trailing_stop_pct: 0.05,
-                  max_holding_days: 30,
-                },
+                buy_conditions: (params.buy_conditions as BacktestConditionFilter) ?? createEmptyStrategyConditions().buy,
+                sell_conditions: (params.sell_conditions as BacktestConditionFilter) ?? createEmptyStrategyConditions().sell,
                 last_metrics: params.metrics as SavedStrategyItem["last_metrics"],
               };
             });
@@ -343,6 +330,7 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
   // Xử lý Chạy kiểm thử nâng cao toàn diện (Chuẩn DNSE)
   const handleRunAdvancedSimulation = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (issue) return;
 
     // Kiểm tra ràng buộc dải ngày <= 365 ngày
     const dateValidation = validateDateRange(startDate, endDate);
@@ -510,6 +498,7 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
   const handleApplyPreset = (preset: StrategyPresetItem) => {
     setActiveSubtab("my_strategy");
     setStrategyViewMode("builder");
+    setHint(null);
     setStrategyName(preset.name);
     setModelType(preset.model_type);
 
@@ -517,7 +506,7 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
     setPortfolioResult(null);
     setHasExecuted(false);
 
-    const config = mapPresetToStrategyConfig(preset, sellConditions);
+    const config = mapPresetToStrategyConfig(preset);
     setScopeType(config.scope_type);
     if (config.symbol) onSelectSymbol(config.symbol);
     if (config.index_name) setSelectedIndex(config.index_name);
@@ -625,6 +614,13 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
 
   // Nạp cấu hình từ một chiến lược đã lưu vào phòng Lab
   const handleLoadStrategy = (strat: SavedStrategyItem, runImmediately = false) => {
+    setHint(null);
+    const buy = strat.buy_conditions ?? createEmptyStrategyConditions().buy;
+    // Legacy saved payloads without a connector are interpreted as AND by the API.
+    const sell: BacktestConditionFilter = strat.sell_conditions
+      ? { ...strat.sell_conditions, condition_logic: strat.sell_conditions.condition_logic ?? "AND" }
+      : createEmptyStrategyConditions().sell;
+    const canRun = runImmediately && !conditionIssue(buy, sell);
     setActiveStrategyId(strat.id);
     setStrategyName(strat.name);
     setScopeType(strat.scope_type);
@@ -640,11 +636,11 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
     }
     if (strat.slippage_rate !== undefined) setSlippageRate(strat.slippage_rate);
     setUseAdvancedSettings(strat.use_advanced_settings ?? false);
-    setBuyConditions(strat.buy_conditions);
-    setSellConditions(strat.sell_conditions);
+    setBuyConditions(buy);
+    setSellConditions(sell);
 
     // Xóa kết quả trước đó nếu không chạy ngay
-    if (!runImmediately) {
+    if (!canRun) {
       setPortfolioResult(null);
       setHasExecuted(false);
     }
@@ -652,7 +648,7 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
     // Chuyển sang giao diện Phòng Lab kiểm thử
     setStrategyViewMode("builder");
 
-    if (runImmediately) {
+    if (canRun) {
       setRunId(id => id + 1);
     }
   };
@@ -920,6 +916,11 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
         <SavedStrategiesManager
           strategies={savedStrategies}
           onCreateStrategy={() => {
+            const empty = createEmptyStrategyConditions();
+            setBuyConditions(empty.buy);
+            setSellConditions(empty.sell);
+            setHint(null);
+            setExecutionError(null);
             setStrategyName("Chiến lược mới");
             setActiveStrategyId(null);
             setPortfolioResult(null);
@@ -1025,6 +1026,7 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
                     </div>
 
                     <BuyConditionAdjuster
+                      guide={guide}
                       conditions={buyConditions}
                       onChange={setBuyConditions}
                       onOpenAddModal={() => setIsBuyModalOpen(true)}
@@ -1044,21 +1046,7 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
                         </span>
                         <span className="text-xs font-bold text-slate-200">Điều kiện Bán</span>
                         {(() => {
-                          let c = 0;
-                          if (sellConditions.use_ma) c++;
-                          if (sellConditions.use_price_cross) c++;
-                          if (sellConditions.use_rsi) c++;
-                          if (sellConditions.foreign_net_sell_val || sellConditions.foreign_net_sell) c++;
-                          if (sellConditions.prop_net_sell_vol) c++;
-                          if (sellConditions.use_adx) c++;
-                          if (sellConditions.use_ema) c++;
-                          if (sellConditions.foreign_net_sell_vol) c++;
-                          if (sellConditions.use_rs) c++;
-                          if (sellConditions.use_macd) c++;
-                          if (sellConditions.prop_net_sell_val) c++;
-                          if (sellConditions.take_profit_pct && sellConditions.take_profit_pct > 0) c++;
-                          if (sellConditions.stop_loss_pct && sellConditions.stop_loss_pct > 0) c++;
-                          if (sellConditions.trailing_stop_pct && sellConditions.trailing_stop_pct > 0) c++;
+                          const c = activeConditions(sellConditions, "sell").length;
                           return c > 0 ? (
                             <span className="rounded-full bg-rose-500/20 px-1.5 py-0.2 text-[10px] font-bold text-rose-400">
                               {c}
@@ -1077,6 +1065,7 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
                     </div>
 
                     <SellConditionAdjuster
+                      guide={guide}
                       conditions={sellConditions}
                       onChange={setSellConditions}
                       onOpenAddModal={() => setIsSellModalOpen(true)}
@@ -1227,12 +1216,12 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
                   )}
                 </div>
 
-                {/* Nút Chạy Kiểm thử To Rõ */}
+                {issue && <p role="status" className="text-xs text-slate-400">{issue}</p>}
                 <button
                   type="button"
                   onClick={handleRunAdvancedSimulation}
-                  disabled={isLoading}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 transition-all shadow-md shadow-emerald-500/10 cursor-pointer"
+                  disabled={isLoading || !!issue || !validateDateRange(startDate, endDate).isValid}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 py-2.5 text-xs font-bold text-slate-950 enabled:hover:bg-emerald-400 disabled:bg-slate-800 disabled:text-slate-400 disabled:cursor-not-allowed disabled:shadow-none transition-all shadow-md shadow-emerald-500/10 cursor-pointer"
                 >
                   {isLoading ? (
                     <>
@@ -1811,19 +1800,21 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
       )}
 
       {/* Modals Cấu hình Điều kiện Mua / Bán chuẩn DNSE */}
-      <BuyConditionModal
+      {isBuyModalOpen && <BuyConditionModal
+        guide={guide}
         isOpen={isBuyModalOpen}
         onClose={() => setIsBuyModalOpen(false)}
         conditions={buyConditions}
-        onApplyConditions={setBuyConditions}
-      />
+        onApplyConditions={next => applyConditions("buy", next)}
+      />}
 
-      <SellConditionModal
+      {isSellModalOpen && <SellConditionModal
+        guide={guide}
         isOpen={isSellModalOpen}
         onClose={() => setIsSellModalOpen(false)}
         conditions={sellConditions}
-        onApplyConditions={setSellConditions}
-      />
+        onApplyConditions={next => applyConditions("sell", next)}
+      />}
 
       {/* Modal Lưu Chiến lược (Có cảnh báo trùng lặp & phân loại Triển khai / Chưa triển khai) */}
       <SaveStrategyModal

@@ -153,3 +153,55 @@ it("handles 0 trades, 100% wins, 100% losses, and renders exec_price in VND with
   await waitFor(() => expect(screen.getByText("Không có lệnh lãi để tính tỷ lệ")).toBeTruthy());
   view.unmount();
 });
+
+it("opens incomplete saved strategies for editing without calling the API", async () => {
+  localStorage.setItem(STRATEGY_STORAGE_KEY, JSON.stringify([{...strategy, sell_conditions: {}}]));
+  render(<BacktestSimulatorTab selectedSymbol="FPT" onSelectSymbol={() => {}} backtestResult={null} onRunBacktest={() => {}} loading={false} />);
+  fireEvent.click(screen.getByText("Run fixture strategy"));
+  expect(await screen.findByText(/Cần thêm ít nhất một điều kiện Bán/)).toBeTruthy();
+  expect(mocks.run).not.toHaveBeenCalled();
+});
+
+it("starts empty, cancels modal drafts and keeps one changing explanation across both sides", async () => {
+  render(<BacktestSimulatorTab selectedSymbol="FPT" onSelectSymbol={() => {}} backtestResult={null} onRunBacktest={() => {}} loading={false} />);
+  fireEvent.click(screen.getByText("Phòng giả lập chiến lược"));
+  const run = () => screen.getByRole("button",{name:/CHẠY KIỂM THỬ/}) as HTMLButtonElement;
+  expect(run().disabled).toBe(true);
+  fireEvent.click(screen.getByText("Thêm điều kiện Mua"));
+  expect(screen.getAllByRole("checkbox").some(el => (el as HTMLInputElement).checked)).toBe(false);
+  const rsi = screen.getByText("RSI (14)");
+  fireEvent.mouseEnter(rsi);
+  fireEvent.mouseLeave(rsi);
+  expect(screen.queryByRole("tooltip")).toBeNull();
+  fireEvent.mouseEnter(rsi);
+  expect((await screen.findByRole("tooltip")).textContent).toContain("động lượng");
+  fireEvent.keyDown(document, {key:"Escape"});
+  expect(screen.queryByRole("tooltip")).toBeNull();
+  fireEvent.click(rsi);
+  fireEvent.click(screen.getByText("MA"));
+  fireEvent.click(screen.getByText(/Áp dụng điều kiện Mua/));
+  expect(screen.getByText(/MA 10 chuyển/)).toBeTruthy();
+  fireEvent.change(screen.getAllByRole("slider")[1], {target:{value:"30"}});
+  expect(screen.queryByText(/MA 10 chuyển/)).toBeNull();
+  expect(screen.getByText(/Vùng quá bán/)).toBeTruthy();
+  expect(run().disabled).toBe(true);
+  fireEvent.click(screen.getByText("Thêm điều kiện bán"));
+  fireEvent.click(screen.getByText(/Chốt lời \(Take Profit\)/));
+  fireEvent.click(screen.getByText("Hủy"));
+  fireEvent.click(screen.getByText("Thêm điều kiện bán"));
+  expect((screen.getByLabelText(/Chốt lời \(Take Profit\)/) as HTMLInputElement).checked).toBe(false);
+  fireEvent.click(screen.getByText(/Chốt lời \(Take Profit\)/));
+  fireEvent.click(screen.getByText(/Áp dụng điều kiện Bán/));
+  expect(screen.queryByText(/Vùng quá bán/)).toBeNull();
+  expect(screen.getByText(/Giá tăng ít nhất/)).toBeTruthy();
+  fireEvent.click(screen.getByLabelText(/Giải thích Chỉ số sức mạnh tương đối/));
+  expect(screen.getByText(/Vùng quá bán/)).toBeTruthy();
+  expect(run().disabled).toBe(false);
+  mocks.run.mockImplementationOnce(() => new Promise(() => {}));
+  fireEvent.click(run());
+  expect(mocks.run).toHaveBeenCalledWith(expect.objectContaining({
+    buy_conditions: expect.objectContaining({condition_logic:"AND",rsi_max:30}),
+    sell_conditions: expect.objectContaining({condition_logic:"OR",take_profit_pct:0.15}),
+    use_advanced_settings:false,
+  }));
+});

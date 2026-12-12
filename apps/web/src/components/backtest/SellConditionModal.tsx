@@ -1,5 +1,8 @@
 "use client";
 
+import { activeConditions } from "@/lib/conditionValidation";
+import { LogicHint, type Guide } from "./ConditionHint";
+import { IndicatorTooltip } from "./IndicatorTooltip";
 import React, { useState } from "react";
 import { Check, TrendingDown, TrendingUp, Minus, Sliders, X, ShieldAlert } from "lucide-react";
 import { BacktestConditionFilter } from "@/lib/types";
@@ -7,6 +10,7 @@ import { BacktestConditionFilter } from "@/lib/types";
 interface SellConditionModalProps {
   isOpen: boolean;
   onClose: () => void;
+  guide: Guide;
   conditions: BacktestConditionFilter;
   onApplyConditions: (conditions: BacktestConditionFilter) => void;
 }
@@ -15,29 +19,13 @@ export const SellConditionModal: React.FC<SellConditionModalProps> = ({
   isOpen,
   onClose,
   conditions,
+  guide,
   onApplyConditions,
 }) => {
   const [local, setLocal] = useState<BacktestConditionFilter>({ ...conditions });
-
   if (!isOpen) return null;
-
-  // Đếm số lượng điều kiện đang được chọn
-  let count = 0;
-  if (local.market_condition && local.market_condition !== "all") count++;
-  if (local.use_ma) count++;
-  if (local.use_price_cross) count++;
-  if (local.use_rsi) count++;
-  if (local.foreign_net_sell_val || local.foreign_net_sell) count++;
-  if (local.prop_net_sell_vol) count++;
-  if (local.use_adx) count++;
-  if (local.use_ema) count++;
-  if (local.foreign_net_sell_vol) count++;
-  if (local.use_rs) count++;
-  if (local.use_macd) count++;
-  if (local.prop_net_sell_val) count++;
-  if (local.take_profit_pct !== null && local.take_profit_pct !== undefined && local.take_profit_pct > 0) count++;
-  if (local.stop_loss_pct !== null && local.stop_loss_pct !== undefined && local.stop_loss_pct > 0) count++;
-  if (local.trailing_stop_pct !== null && local.trailing_stop_pct !== undefined && local.trailing_stop_pct > 0) count++;
+  const selected = activeConditions(local, "sell");
+  const count = selected.length;
 
   const handleApply = () => {
     const updated: BacktestConditionFilter = { ...local };
@@ -125,16 +113,12 @@ export const SellConditionModal: React.FC<SellConditionModalProps> = ({
         </div>
 
         {/* Modal Body (Scrollable) */}
-        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-4 text-xs text-slate-300">
+        <div data-condition-list className="flex-1 space-y-5 overflow-y-auto px-6 py-4 text-xs text-slate-300">
           {/* Thanh chọn logic kết nối điều kiện Bán: HOẶC (OR - mặc định) vs VÀ (AND) */}
           <div className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-950/80 p-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-slate-200">Logic kết nối điều kiện Bán:</span>
-              <span className="text-[11px] text-slate-400">
-                {local.condition_logic === "AND"
-                  ? "Bán khi thỏa mãn ĐỒNG THỜI tất cả điều kiện"
-                  : "Bán ngay khi vi phạm BẤT KỲ điều kiện nào (Khuyến nghị)"}
-              </span>
+              <LogicHint side="sell" conditions={local} guide={guide} />
             </div>
             <div className="flex items-center gap-1 rounded-lg bg-slate-900 p-1 border border-slate-800">
               <button
@@ -165,18 +149,14 @@ export const SellConditionModal: React.FC<SellConditionModalProps> = ({
           {/* 1. Chọn điều kiện VNIndex (Không bắt buộc) */}
           <div className="space-y-2">
             <h4 className="font-semibold text-slate-200">
-              Chọn điều kiện VNIndex (Không bắt buộc)
+              VN-Index
+              <span className="block font-normal text-slate-400">Kiểm thử hiện chỉ hỗ trợ Tất cả.</span>
             </h4>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <button
                 type="button"
-                onClick={() =>
-                  setLocal({
-                    ...local,
-                    market_condition: local.market_condition === "uptrend" ? "all" : "uptrend",
-                  })
-                }
-                className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-semibold transition-all cursor-pointer ${
+                disabled
+                className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                   local.market_condition === "uptrend"
                     ? "border-emerald-500 bg-emerald-500/20 text-emerald-400"
                     : "border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700"
@@ -188,13 +168,8 @@ export const SellConditionModal: React.FC<SellConditionModalProps> = ({
 
               <button
                 type="button"
-                onClick={() =>
-                  setLocal({
-                    ...local,
-                    market_condition: local.market_condition === "sideways" ? "all" : "sideways",
-                  })
-                }
-                className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-semibold transition-all cursor-pointer ${
+                disabled
+                className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                   local.market_condition === "sideways"
                     ? "border-amber-500 bg-amber-500/20 text-amber-400"
                     : "border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700"
@@ -206,13 +181,8 @@ export const SellConditionModal: React.FC<SellConditionModalProps> = ({
 
               <button
                 type="button"
-                onClick={() =>
-                  setLocal({
-                    ...local,
-                    market_condition: local.market_condition === "downtrend" ? "all" : "downtrend",
-                  })
-                }
-                className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-semibold transition-all cursor-pointer ${
+                disabled
+                className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                   local.market_condition === "downtrend"
                     ? "border-rose-500 bg-rose-500/20 text-rose-400"
                     : "border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700"
@@ -230,7 +200,7 @@ export const SellConditionModal: React.FC<SellConditionModalProps> = ({
                     market_condition: "all",
                   })
                 }
-                className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-semibold transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                   !local.market_condition || local.market_condition === "all"
                     ? "border-cyan-500 bg-cyan-500/20 text-cyan-400"
                     : "border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700"
@@ -252,125 +222,147 @@ export const SellConditionModal: React.FC<SellConditionModalProps> = ({
               </span>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {/* 1. MA */}
-                <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
-                  <input
-                    type="checkbox"
-                    checked={local.use_ma || false}
-                    onChange={(e) => setLocal({ ...local, use_ma: e.target.checked })}
-                    className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
-                  />
-                  <span>MA (Đường trung bình động)</span>
-                </label>
+                <IndicatorTooltip indicator="use_ma">
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes("use_ma")}
+                      onChange={(e) => setLocal({ ...local, use_ma: e.target.checked })}
+                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
+                    />
+                    <span>MA (Đường trung bình động)</span>
+                  </label>
+                </IndicatorTooltip>
 
                 {/* 2. Giá cắt đường MA/EMA/BB */}
-                <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
-                  <input
-                    type="checkbox"
-                    checked={local.use_price_cross || false}
-                    onChange={(e) => setLocal({ ...local, use_price_cross: e.target.checked })}
-                    className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
-                  />
-                  <span>Giá cắt đường MA/EMA/BB</span>
-                </label>
+                <IndicatorTooltip indicator="use_price_cross">
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes("use_price_cross")}
+                      onChange={(e) => setLocal({ ...local, use_price_cross: e.target.checked })}
+                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
+                    />
+                    <span>Giá cắt đường MA/EMA/BB</span>
+                  </label>
+                </IndicatorTooltip>
 
                 {/* 3. RSI (14) */}
-                <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
-                  <input
-                    type="checkbox"
-                    checked={local.use_rsi || false}
-                    onChange={(e) => setLocal({ ...local, use_rsi: e.target.checked })}
-                    className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
-                  />
-                  <span>RSI (14)</span>
-                </label>
+                <IndicatorTooltip indicator="use_rsi">
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes("use_rsi")}
+                      onChange={(e) => setLocal({ ...local, use_rsi: e.target.checked })}
+                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
+                    />
+                    <span>RSI (14)</span>
+                  </label>
+                </IndicatorTooltip>
 
                 {/* 4. GTGD nước ngoài bán ròng (Tỷ) */}
-                <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
-                  <input
-                    type="checkbox"
-                    checked={local.foreign_net_sell_val || false}
-                    onChange={(e) => setLocal({ ...local, foreign_net_sell_val: e.target.checked })}
-                    className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
-                  />
-                  <span>GTGD nước ngoài bán ròng (Tỷ)</span>
-                </label>
+                <IndicatorTooltip indicator="foreign_net_sell_val">
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes("foreign_net_sell_val")}
+                      onChange={(e) => setLocal({ ...local, foreign_net_sell: false, foreign_net_sell_val: e.target.checked })}
+                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
+                    />
+                    <span>GTGD nước ngoài bán ròng (Tỷ)</span>
+                  </label>
+                </IndicatorTooltip>
 
                 {/* 5. KLGD tự doanh bán ròng */}
-                <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
-                  <input
-                    type="checkbox"
-                    checked={local.prop_net_sell_vol || false}
-                    onChange={(e) => setLocal({ ...local, prop_net_sell_vol: e.target.checked })}
-                    className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
-                  />
-                  <span>KLGD tự doanh bán ròng</span>
-                </label>
+                <IndicatorTooltip indicator="prop_net_sell_vol">
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes("prop_net_sell_vol")}
+                      onChange={(e) => setLocal({ ...local, prop_net_sell_vol: e.target.checked })}
+                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
+                    />
+                    <span>KLGD tự doanh bán ròng</span>
+                  </label>
+                </IndicatorTooltip>
 
                 {/* 6. ADX (14) */}
-                <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
-                  <input
-                    type="checkbox"
-                    checked={local.use_adx || false}
-                    onChange={(e) => setLocal({ ...local, use_adx: e.target.checked })}
-                    className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
-                  />
-                  <span>ADX (14)</span>
-                </label>
+                <IndicatorTooltip indicator="use_adx">
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes("use_adx")}
+                      onChange={(e) => setLocal({ ...local, use_adx: e.target.checked })}
+                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
+                    />
+                    <span>ADX (14)</span>
+                  </label>
+                </IndicatorTooltip>
 
                 {/* 7. EMA */}
-                <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
-                  <input
-                    type="checkbox"
-                    checked={local.use_ema || false}
-                    onChange={(e) => setLocal({ ...local, use_ema: e.target.checked })}
-                    className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
-                  />
-                  <span>EMA (Đường trung bình hàm mũ)</span>
-                </label>
+                <IndicatorTooltip indicator="use_ema">
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes("use_ema")}
+                      onChange={(e) => setLocal({ ...local, use_ema: e.target.checked })}
+                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
+                    />
+                    <span>EMA (Đường trung bình hàm mũ)</span>
+                  </label>
+                </IndicatorTooltip>
 
                 {/* 8. KLGD nước ngoài bán ròng */}
-                <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
-                  <input
-                    type="checkbox"
-                    checked={local.foreign_net_sell_vol || false}
-                    onChange={(e) => setLocal({ ...local, foreign_net_sell_vol: e.target.checked })}
-                    className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
-                  />
-                  <span>KLGD nước ngoài bán ròng</span>
-                </label>
+                <IndicatorTooltip indicator="foreign_net_sell_vol">
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes("foreign_net_sell_vol")}
+                      onChange={(e) => setLocal({ ...local, foreign_net_sell_vol: e.target.checked })}
+                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
+                    />
+                    <span>KLGD nước ngoài bán ròng</span>
+                  </label>
+                </IndicatorTooltip>
 
                 {/* 9. RS */}
-                <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
-                  <input
-                    type="checkbox"
-                    checked={local.use_rs || false}
-                    onChange={(e) => setLocal({ ...local, use_rs: e.target.checked })}
-                    className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
-                  />
-                  <span>RS (Sức mạnh giá tương đối)</span>
-                </label>
+                <IndicatorTooltip indicator="use_rs">
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes("use_rs")}
+                      onChange={(e) => setLocal({ ...local, use_rs: e.target.checked })}
+                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
+                    />
+                    <span>RS (Sức mạnh giá tương đối)</span>
+                  </label>
+                </IndicatorTooltip>
 
                 {/* 10. MACD (12,26,9) */}
-                <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
-                  <input
-                    type="checkbox"
-                    checked={local.use_macd || false}
-                    onChange={(e) => setLocal({ ...local, use_macd: e.target.checked })}
-                    className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
-                  />
-                  <span>MACD (12,26,9)</span>
-                </label>
+                <IndicatorTooltip indicator="use_macd">
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes("use_macd")}
+                      onChange={(e) => setLocal({ ...local, use_macd: e.target.checked })}
+                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
+                    />
+                    <span>MACD (12,26,9)</span>
+                  </label>
+                </IndicatorTooltip>
 
                 {/* 11. GTGD tự doanh bán ròng (Tỷ) */}
-                <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
-                  <input
-                    type="checkbox"
-                    checked={local.prop_net_sell_val || false}
-                    onChange={(e) => setLocal({ ...local, prop_net_sell_val: e.target.checked })}
-                    className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
-                  />
-                  <span>GTGD tự doanh bán ròng (Tỷ)</span>
-                </label>
+                <IndicatorTooltip indicator="prop_net_sell_val">
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes("prop_net_sell_val")}
+                      onChange={(e) => setLocal({ ...local, prop_net_sell_val: e.target.checked })}
+                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
+                    />
+                    <span>GTGD tự doanh bán ròng (Tỷ)</span>
+                  </label>
+                </IndicatorTooltip>
               </div>
             </div>
 
@@ -386,56 +378,62 @@ export const SellConditionModal: React.FC<SellConditionModalProps> = ({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {/* 12. Chốt lời */}
                 <div className="space-y-1.5 rounded-lg border border-slate-800 bg-slate-900/50 p-2.5">
-                  <label className="flex items-center gap-2 cursor-pointer text-slate-200 font-semibold text-xs">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(local.take_profit_pct && local.take_profit_pct > 0)}
-                      onChange={(e) =>
-                        setLocal({
-                          ...local,
-                          take_profit_pct: e.target.checked ? (local.take_profit_pct || 0.15) : null,
-                        })
-                      }
-                      className="accent-emerald-500 rounded h-3.5 w-3.5 cursor-pointer"
-                    />
-                    <span>Chốt lời (Take Profit)</span>
-                  </label>
+                  <IndicatorTooltip indicator="take_profit_pct">
+                    <label className="flex items-center gap-2 cursor-pointer text-slate-200 font-semibold text-xs">
+                      <input
+                        type="checkbox"
+                        checked={selected.includes("take_profit_pct")}
+                        onChange={(e) =>
+                          setLocal({
+                            ...local,
+                            take_profit_pct: e.target.checked ? (local.take_profit_pct || 0.15) : null,
+                          })
+                        }
+                        className="accent-emerald-500 rounded h-3.5 w-3.5 cursor-pointer"
+                      />
+                      <span>Chốt lời (Take Profit)</span>
+                    </label>
+                  </IndicatorTooltip>
                 </div>
 
                 {/* 13. Cắt lỗ */}
                 <div className="space-y-1.5 rounded-lg border border-slate-800 bg-slate-900/50 p-2.5">
-                  <label className="flex items-center gap-2 cursor-pointer text-slate-200 font-semibold text-xs">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(local.stop_loss_pct && local.stop_loss_pct > 0)}
-                      onChange={(e) =>
-                        setLocal({
-                          ...local,
-                          stop_loss_pct: e.target.checked ? (local.stop_loss_pct || 0.07) : null,
-                        })
-                      }
-                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
-                    />
-                    <span>Cắt lỗ (Stop Loss)</span>
-                  </label>
+                  <IndicatorTooltip indicator="stop_loss_pct">
+                    <label className="flex items-center gap-2 cursor-pointer text-slate-200 font-semibold text-xs">
+                      <input
+                        type="checkbox"
+                        checked={selected.includes("stop_loss_pct")}
+                        onChange={(e) =>
+                          setLocal({
+                            ...local,
+                            stop_loss_pct: e.target.checked ? (local.stop_loss_pct || 0.07) : null,
+                          })
+                        }
+                        className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
+                      />
+                      <span>Cắt lỗ (Stop Loss)</span>
+                    </label>
+                  </IndicatorTooltip>
                 </div>
 
                 {/* 14. Trailing Stop */}
                 <div className="space-y-1.5 rounded-lg border border-slate-800 bg-slate-900/50 p-2.5">
-                  <label className="flex items-center gap-2 cursor-pointer text-slate-200 font-semibold text-xs">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(local.trailing_stop_pct && local.trailing_stop_pct > 0)}
-                      onChange={(e) =>
-                        setLocal({
-                          ...local,
-                          trailing_stop_pct: e.target.checked ? (local.trailing_stop_pct || 0.07) : null,
-                        })
-                      }
-                      className="accent-amber-500 rounded h-3.5 w-3.5 cursor-pointer"
-                    />
-                    <span>Trailing Stop</span>
-                  </label>
+                  <IndicatorTooltip indicator="trailing_stop_pct">
+                    <label className="flex items-center gap-2 cursor-pointer text-slate-200 font-semibold text-xs">
+                      <input
+                        type="checkbox"
+                        checked={selected.includes("trailing_stop_pct")}
+                        onChange={(e) =>
+                          setLocal({
+                            ...local,
+                            trailing_stop_pct: e.target.checked ? (local.trailing_stop_pct || 0.07) : null,
+                          })
+                        }
+                        className="accent-amber-500 rounded h-3.5 w-3.5 cursor-pointer"
+                      />
+                      <span>Trailing Stop</span>
+                    </label>
+                  </IndicatorTooltip>
                 </div>
               </div>
             </div>

@@ -1,11 +1,14 @@
 "use client";
 
+import { activeConditions } from "@/lib/conditionValidation";
+import { LogicHint, type Guide, ConditionHint } from "./ConditionHint";
 import React from "react";
 import { Trash2, Copy, Plus, ChevronDown } from "lucide-react";
 import { BacktestConditionFilter } from "@/lib/types";
 import { DualRangeSlider } from "./DualRangeSlider";
 
 interface BuyConditionAdjusterProps {
+  guide: Guide;
   conditions: BacktestConditionFilter;
   onChange: (updated: BacktestConditionFilter) => void;
   onOpenAddModal: () => void;
@@ -14,6 +17,7 @@ interface BuyConditionAdjusterProps {
 
 export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
   conditions,
+  guide,
   onChange,
   onOpenAddModal,
   onDuplicateCondition,
@@ -24,40 +28,8 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
     onChange({ ...conditions, condition_logic: newLogic });
   };
 
-  // Đếm các điều kiện đang được kích hoạt
-  const activeKeys: string[] = [];
-  if (conditions.use_volume_spike) activeKeys.push("vol_spike");
-  if (conditions.use_pb) activeKeys.push("pb");
-  if (conditions.use_stock_price) activeKeys.push("stock_price");
-  if (conditions.use_market_cap) activeKeys.push("market_cap");
-  if (conditions.use_avg_trading_val) activeKeys.push("avg_val");
-  if (conditions.use_ma) activeKeys.push("ma");
-  if (conditions.use_rsi) activeKeys.push("rsi");
-  if (conditions.use_price_increase) activeKeys.push("price_t0");
-  if (conditions.growth_rev_latest) activeKeys.push("rev_latest");
-  if (conditions.growth_np_latest) activeKeys.push("np_latest");
-  if (conditions.use_pe) activeKeys.push("pe");
-  if (conditions.use_roa) activeKeys.push("roa");
-  if (conditions.growth_eps) activeKeys.push("eps_growth");
-  if (conditions.foreign_net_val || conditions.foreign_net_buy) activeKeys.push("foreign_val");
-  if (conditions.prop_net_vol) activeKeys.push("prop_vol");
-  if (conditions.foreign_net_vol) activeKeys.push("foreign_vol");
-  if (conditions.use_roe) activeKeys.push("roe");
-  if (conditions.growth_np_prev) activeKeys.push("np_prev");
-  if (conditions.growth_rev_prev) activeKeys.push("rev_prev");
-  if (conditions.use_adx) activeKeys.push("adx");
-  if (conditions.use_ema) activeKeys.push("ema");
-  if (conditions.use_macd) activeKeys.push("macd");
-  if (conditions.use_rs) activeKeys.push("rs");
-  if (conditions.growth_rev_ttm) activeKeys.push("rev_ttm");
-  if (conditions.growth_np_ttm) activeKeys.push("np_ttm");
-  if (conditions.use_ps) activeKeys.push("ps");
-  if (conditions.use_eps) activeKeys.push("eps");
-  if (conditions.prop_net_val || conditions.prop_net_buy) activeKeys.push("prop_val");
-  if (conditions.use_price_cross) activeKeys.push("price_cross");
-  if (conditions.use_bb) activeKeys.push("bb");
-
-  const totalActive = activeKeys.length;
+  const selected = activeConditions(conditions, "buy");
+  const totalActive = selected.length;
 
   return (
     <div className="space-y-3.5">
@@ -70,7 +42,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
         >
           <div className="relative flex h-4 w-4 items-center justify-center rounded-full border border-slate-600 bg-slate-900 transition-colors group-hover:border-slate-500">
             {logic === "AND" && (
-              <div className="h-2 w-2 rounded-full bg-[#e04f44] ring-2 ring-[#e04f44]/30" />
+              <div className="h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-emerald-500/30" />
             )}
           </div>
           <span
@@ -89,7 +61,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
         >
           <div className="relative flex h-4 w-4 items-center justify-center rounded-full border border-slate-600 bg-slate-900 transition-colors group-hover:border-slate-500">
             {logic === "OR" && (
-              <div className="h-2 w-2 rounded-full bg-[#e04f44] ring-2 ring-[#e04f44]/30" />
+              <div className="h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-emerald-500/30" />
             )}
           </div>
           <span
@@ -101,6 +73,8 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
           </span>
         </label>
       </div>
+
+      <LogicHint side="buy" conditions={conditions} guide={guide} />
 
       {/* 2. NẾU CHƯA CÓ ĐIỀU KIỆN NÀO ĐƯỢC CHỌN */}
       {totalActive === 0 && (
@@ -114,7 +88,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
             className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 transition-all cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>+ Thêm điều kiện Mua</span>
+            <span>Thêm điều kiện Mua</span>
           </button>
         </div>
       )}
@@ -122,9 +96,9 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
       {/* 3. DANH SÁCH THẺ TINH CHỈNH THÔNG SỐ CHUẨN DNSE */}
       <div className="space-y-2.5">
         {/* CARD: %KLGD đột biến */}
-        {conditions.use_volume_spike && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_volume_spike") && (
+          <ConditionHint side="buy" indicator="use_volume_spike" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-slate-200">%KLGD đột biến</span>
                 {/* Dropdown chu kỳ phiên */}
@@ -134,13 +108,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
                     onChange={(e) =>
                       onChange({ ...conditions, vol_spike_period: Number(e.target.value) })
                     }
-                    className="appearance-none bg-transparent text-[11px] font-semibold text-[#e04f44] pr-4 cursor-pointer focus:outline-none"
+                    className="appearance-none bg-transparent text-[11px] font-semibold text-emerald-400 pr-4 cursor-pointer focus:outline-none"
                   >
                     <option value={5} className="bg-slate-900 text-slate-200">5 phiên gần nhất</option>
                     <option value={10} className="bg-slate-900 text-slate-200">10 phiên gần nhất</option>
                     <option value={20} className="bg-slate-900 text-slate-200">20 phiên gần nhất</option>
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-0 h-3 w-3 text-[#e04f44]" />
+                  <ChevronDown className="pointer-events-none absolute right-0 h-3 w-3 text-emerald-400" />
                 </div>
               </div>
               <button
@@ -153,6 +127,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={-100}
               max={19900}
               step={10}
@@ -163,13 +138,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               }
               formatValue={(v) => `${v.toLocaleString()}%`}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: P/B */}
-        {conditions.use_pb && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_pb") && (
+          <ConditionHint side="buy" indicator="use_pb" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">P/B</span>
               <button
                 type="button"
@@ -181,6 +156,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={0.0}
               max={10.0}
               step={0.01}
@@ -189,13 +165,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               onChange={(min, max) => onChange({ ...conditions, min_pb: min, max_pb: max })}
               formatValue={(v) => v.toFixed(2)}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: Giá cổ phiếu */}
-        {conditions.use_stock_price && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_stock_price") && (
+          <ConditionHint side="buy" indicator="use_stock_price" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">Giá cổ phiếu (nghìn đồng)</span>
               <button
                 type="button"
@@ -209,6 +185,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={0.0}
               max={1358.7}
               step={0.5}
@@ -219,13 +196,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               }
               formatValue={(v) => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: Vốn hóa (Tỷ) */}
-        {conditions.use_market_cap && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_market_cap") && (
+          <ConditionHint side="buy" indicator="use_market_cap" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">Vốn hóa (Tỷ)</span>
               <button
                 type="button"
@@ -239,6 +216,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={0}
               max={500000}
               step={500}
@@ -249,13 +227,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               }
               formatValue={(v) => (v >= 500000 ? "Tối đa" : v.toLocaleString())}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: GTGD trung bình (Tỷ) */}
-        {conditions.use_avg_trading_val && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_avg_trading_val") && (
+          <ConditionHint side="buy" indicator="use_avg_trading_val" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-slate-200">GTGD trung bình (Tỷ)</span>
                 <div className="relative inline-flex items-center">
@@ -264,13 +242,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
                     onChange={(e) =>
                       onChange({ ...conditions, avg_trading_val_period: Number(e.target.value) })
                     }
-                    className="appearance-none bg-transparent text-[11px] font-semibold text-[#e04f44] pr-4 cursor-pointer focus:outline-none"
+                    className="appearance-none bg-transparent text-[11px] font-semibold text-emerald-400 pr-4 cursor-pointer focus:outline-none"
                   >
                     <option value={5} className="bg-slate-900 text-slate-200">5 phiên gần nhất</option>
                     <option value={10} className="bg-slate-900 text-slate-200">10 phiên gần nhất</option>
                     <option value={20} className="bg-slate-900 text-slate-200">20 phiên gần nhất</option>
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-0 h-3 w-3 text-[#e04f44]" />
+                  <ChevronDown className="pointer-events-none absolute right-0 h-3 w-3 text-emerald-400" />
                 </div>
               </div>
               <button
@@ -285,6 +263,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={0}
               max={10000}
               step={10}
@@ -295,13 +274,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               }
               formatValue={(v) => v.toLocaleString()}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: MA (Comparison Dropdowns) */}
-        {conditions.use_ma && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_ma") && (
+          <ConditionHint side="buy" indicator="use_ma" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">MA</span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -362,13 +341,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
                 <option value="Giá đóng cửa">Giá đóng cửa</option>
               </select>
             </div>
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: RSI (14) */}
-        {conditions.use_rsi && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_rsi") && (
+          <ConditionHint side="buy" indicator="use_rsi" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">RSI (14)</span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -390,21 +369,22 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </div>
             </div>
             <DualRangeSlider
+              side="buy"
               min={0.0}
               max={100.0}
               step={1}
               valueMin={conditions.rsi_min ?? 0.0}
-              valueMax={conditions.rsi_max ?? 100.0}
+              valueMax={conditions.rsi_max ?? conditions.rsi_threshold ?? 45}
               onChange={(min, max) => onChange({ ...conditions, rsi_min: min, rsi_max: max, rsi_threshold: max })}
               formatValue={(v) => v.toFixed(2)}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: Giá T0 so với giá T-1 */}
-        {conditions.use_price_increase && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_price_increase") && (
+          <ConditionHint side="buy" indicator="use_price_increase" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">Giá T0 so với giá T-1</span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -460,13 +440,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
                 <option value="Giá tham chiếu T-1">Giá tham chiếu T-1</option>
               </select>
             </div>
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: Tăng trưởng doanh thu quý gần nhất (YoY) */}
-        {conditions.growth_rev_latest && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("growth_rev_latest") && (
+          <ConditionHint side="buy" indicator="growth_rev_latest" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">Tăng trưởng doanh thu quý gần nhất (YoY)</span>
               <button
                 type="button"
@@ -480,6 +460,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={-100}
               max={500}
               step={1}
@@ -490,13 +471,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               }
               formatValue={(v) => `${v > 0 ? "+" : ""}${v}%`}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: Tăng trưởng LNST quý gần nhất (YoY) */}
-        {conditions.growth_np_latest && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("growth_np_latest") && (
+          <ConditionHint side="buy" indicator="growth_np_latest" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">Tăng trưởng LNST quý gần nhất (YoY)</span>
               <button
                 type="button"
@@ -510,6 +491,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={-500}
               max={1000}
               step={1}
@@ -520,13 +502,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               }
               formatValue={(v) => `${v > 0 ? "+" : ""}${v}%`}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: P/E */}
-        {conditions.use_pe && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_pe") && (
+          <ConditionHint side="buy" indicator="use_pe" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">P/E</span>
               <button
                 type="button"
@@ -538,6 +520,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={-50.0}
               max={150.0}
               step={0.1}
@@ -546,13 +529,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               onChange={(min, max) => onChange({ ...conditions, min_pe: min, max_pe: max })}
               formatValue={(v) => v.toFixed(2)}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: ROA (Trượt 12 tháng) */}
-        {conditions.use_roa && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_roa") && (
+          <ConditionHint side="buy" indicator="use_roa" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">ROA (Trượt 12 tháng)</span>
               <button
                 type="button"
@@ -564,6 +547,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={-30.0}
               max={50.0}
               step={0.1}
@@ -572,13 +556,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               onChange={(min, max) => onChange({ ...conditions, min_roa: min, max_roa: max })}
               formatValue={(v) => `${v.toFixed(2)}%`}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: Tăng trưởng EPS (YoY) */}
-        {conditions.growth_eps && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("growth_eps") && (
+          <ConditionHint side="buy" indicator="growth_eps" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">Tăng trưởng EPS (YoY)</span>
               <button
                 type="button"
@@ -592,6 +576,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={-400}
               max={500}
               step={1}
@@ -602,13 +587,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               }
               formatValue={(v) => `${v > 0 ? "+" : ""}${v}%`}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: GTGD nước ngoài mua ròng (Tỷ) */}
-        {(conditions.foreign_net_val || conditions.foreign_net_buy) && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("foreign_net_val") && (
+          <ConditionHint side="buy" indicator="foreign_net_val" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">GTGD nước ngoài mua ròng (Tỷ)</span>
               <button
                 type="button"
@@ -622,6 +607,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={0}
               max={20000}
               step={10}
@@ -632,13 +618,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               }
               formatValue={(v) => v.toLocaleString()}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: KLGD tự doanh mua ròng */}
-        {conditions.prop_net_vol && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("prop_net_vol") && (
+          <ConditionHint side="buy" indicator="prop_net_vol" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">KLGD tự doanh mua ròng</span>
               <button
                 type="button"
@@ -652,6 +638,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={0}
               max={100}
               step={0.5}
@@ -660,13 +647,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               onChange={(min, max) => onChange({ ...conditions, min_prop_vol: min, max_prop_vol: max })}
               formatValue={(v) => `${v.toFixed(1)} triệu`}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: KLGD nước ngoài mua ròng */}
-        {conditions.foreign_net_vol && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("foreign_net_vol") && (
+          <ConditionHint side="buy" indicator="foreign_net_vol" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">KLGD nước ngoài mua ròng</span>
               <button
                 type="button"
@@ -680,6 +667,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={0}
               max={500}
               step={1}
@@ -690,13 +678,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               }
               formatValue={(v) => `${v.toFixed(1)} triệu`}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: ROE (Trượt 12 tháng) */}
-        {conditions.use_roe && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_roe") && (
+          <ConditionHint side="buy" indicator="use_roe" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">ROE (Trượt 12 tháng)</span>
               <button
                 type="button"
@@ -708,6 +696,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={-50.0}
               max={60.0}
               step={0.1}
@@ -716,13 +705,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               onChange={(min, max) => onChange({ ...conditions, min_roe: min, max_roe: max })}
               formatValue={(v) => `${v.toFixed(2)}%`}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: Tăng trưởng LNST quý liền trước (YoY) */}
-        {conditions.growth_np_prev && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("growth_np_prev") && (
+          <ConditionHint side="buy" indicator="growth_np_prev" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">Tăng trưởng LNST quý liền trước (YoY)</span>
               <button
                 type="button"
@@ -736,6 +725,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={-500}
               max={1000}
               step={1}
@@ -746,13 +736,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               }
               formatValue={(v) => `${v > 0 ? "+" : ""}${v}%`}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: Tăng trưởng doanh thu quý liền trước (YoY) */}
-        {conditions.growth_rev_prev && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("growth_rev_prev") && (
+          <ConditionHint side="buy" indicator="growth_rev_prev" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">Tăng trưởng doanh thu quý liền trước (YoY)</span>
               <button
                 type="button"
@@ -766,6 +756,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={-100}
               max={500}
               step={1}
@@ -776,13 +767,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               }
               formatValue={(v) => `${v > 0 ? "+" : ""}${v}%`}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: ADX (14) */}
-        {conditions.use_adx && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_adx") && (
+          <ConditionHint side="buy" indicator="use_adx" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">ADX (14)</span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -804,6 +795,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </div>
             </div>
             <DualRangeSlider
+              side="buy"
               min={0.0}
               max={100.0}
               step={1}
@@ -812,13 +804,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               onChange={(min, max) => onChange({ ...conditions, min_adx: min, max_adx: max })}
               formatValue={(v) => v.toFixed(2)}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: EMA (Comparison Dropdowns) */}
-        {conditions.use_ema && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_ema") && (
+          <ConditionHint side="buy" indicator="use_ema" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">EMA</span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -878,13 +870,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
                 <option value="Giá đóng cửa">Giá đóng cửa</option>
               </select>
             </div>
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: MACD (12,26,9) */}
-        {conditions.use_macd && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_macd") && (
+          <ConditionHint side="buy" indicator="use_macd" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">MACD (12,26,9)</span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -926,13 +918,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
                 <option value="Đường 0">Đường 0</option>
               </select>
             </div>
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: RS (Sức mạnh giá Relative Strength) */}
-        {conditions.use_rs && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_rs") && (
+          <ConditionHint side="buy" indicator="use_rs" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">RS</span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -954,6 +946,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </div>
             </div>
             <DualRangeSlider
+              side="buy"
               min={0.0}
               max={99.93}
               step={0.5}
@@ -962,13 +955,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               onChange={(min, max) => onChange({ ...conditions, min_rs: min, max_rs: max })}
               formatValue={(v) => v.toFixed(2)}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: Tăng trưởng doanh thu quý trượt 12 tháng (YoY) */}
-        {conditions.growth_rev_ttm && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("growth_rev_ttm") && (
+          <ConditionHint side="buy" indicator="growth_rev_ttm" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">Tăng trưởng doanh thu quý trượt 12 tháng</span>
               <button
                 type="button"
@@ -982,6 +975,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={-100}
               max={300}
               step={1}
@@ -992,13 +986,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               }
               formatValue={(v) => `${v > 0 ? "+" : ""}${v}%`}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: Tăng trưởng LNST quý trượt 12 tháng (YoY) */}
-        {conditions.growth_np_ttm && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("growth_np_ttm") && (
+          <ConditionHint side="buy" indicator="growth_np_ttm" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">Tăng trưởng LNST quý trượt 12 tháng (YoY)</span>
               <button
                 type="button"
@@ -1012,6 +1006,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={-400}
               max={500}
               step={1}
@@ -1022,13 +1017,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               }
               formatValue={(v) => `${v > 0 ? "+" : ""}${v}%`}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: P/S */}
-        {conditions.use_ps && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_ps") && (
+          <ConditionHint side="buy" indicator="use_ps" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">P/S</span>
               <button
                 type="button"
@@ -1040,6 +1035,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={0.0}
               max={20.0}
               step={0.01}
@@ -1048,13 +1044,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               onChange={(min, max) => onChange({ ...conditions, min_ps: min, max_ps: max })}
               formatValue={(v) => v.toFixed(2)}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: EPS (Trượt 12 tháng) */}
-        {conditions.use_eps && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_eps") && (
+          <ConditionHint side="buy" indicator="use_eps" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">EPS (Trượt 12 tháng)</span>
               <button
                 type="button"
@@ -1066,6 +1062,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={-5000}
               max={15000}
               step={50}
@@ -1074,13 +1071,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               onChange={(min, max) => onChange({ ...conditions, min_eps: min, max_eps: max })}
               formatValue={(v) => v.toLocaleString()}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: GTGD tự doanh mua ròng (Tỷ) */}
-        {(conditions.prop_net_val || conditions.prop_net_buy) && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("prop_net_val") && (
+          <ConditionHint side="buy" indicator="prop_net_val" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">GTGD tự doanh mua ròng (Tỷ)</span>
               <button
                 type="button"
@@ -1094,6 +1091,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="buy"
               min={0}
               max={60000}
               step={50}
@@ -1104,13 +1102,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
               }
               formatValue={(v) => v.toLocaleString()}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: Giá cắt đường MA/EMA/BB */}
-        {conditions.use_price_cross && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2.5 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_price_cross") && (
+          <ConditionHint side="buy" indicator="use_price_cross" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">Giá cắt đường MA/EMA/BB</span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -1157,13 +1155,13 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
                 <option value="BB Dưới">BB Dưới</option>
               </select>
             </div>
-          </div>
+          </ConditionHint>
         )}
 
         {/* CARD: Bollinger Bands */}
-        {conditions.use_bb && (
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5 space-y-2 shadow-sm transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_bb") && (
+          <ConditionHint side="buy" indicator="use_bb" guide={guide} conditions={conditions} className="space-y-2">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-bold text-slate-200">Bollinger Bands (20, 2)</span>
               <button
                 type="button"
@@ -1174,10 +1172,7 @@ export const BuyConditionAdjuster: React.FC<BuyConditionAdjusterProps> = ({
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             </div>
-            <p className="text-[11px] text-slate-400">
-              Điều kiện: Giá chạm dải dưới (BB Lower) hoặc bật tăng từ biên dưới Bollinger Bands.
-            </p>
-          </div>
+          </ConditionHint>
         )}
       </div>
     </div>

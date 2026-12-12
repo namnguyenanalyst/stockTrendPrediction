@@ -1,11 +1,14 @@
 "use client";
 
+import { activeConditions } from "@/lib/conditionValidation";
+import { LogicHint, type Guide, ConditionHint } from "./ConditionHint";
 import React from "react";
 import { Trash2, Copy, Plus, ChevronDown } from "lucide-react";
 import { BacktestConditionFilter } from "@/lib/types";
 import { DualRangeSlider } from "./DualRangeSlider";
 
 interface SellConditionAdjusterProps {
+  guide: Guide;
   conditions: BacktestConditionFilter;
   onChange: (updated: BacktestConditionFilter) => void;
   onOpenAddModal: () => void;
@@ -14,6 +17,7 @@ interface SellConditionAdjusterProps {
 
 export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
   conditions,
+  guide,
   onChange,
   onOpenAddModal,
   onDuplicateCondition,
@@ -25,33 +29,8 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
     onChange({ ...conditions, condition_logic: newLogic });
   };
 
-  // 1. Kiểm tra các điều kiện cổ phiếu đang hoạt động
-  const stockConditionKeys: string[] = [];
-  if (conditions.use_ma) stockConditionKeys.push("ma");
-  if (conditions.use_price_cross) stockConditionKeys.push("price_cross");
-  if (conditions.use_rsi) stockConditionKeys.push("rsi");
-  if (conditions.foreign_net_sell_val) stockConditionKeys.push("foreign_sell_val");
-  if (conditions.prop_net_sell_vol) stockConditionKeys.push("prop_sell_vol");
-  if (conditions.use_adx) stockConditionKeys.push("adx");
-  if (conditions.use_ema) stockConditionKeys.push("ema");
-  if (conditions.foreign_net_sell_vol) stockConditionKeys.push("foreign_sell_vol");
-  if (conditions.use_rs) stockConditionKeys.push("rs");
-  if (conditions.use_macd) stockConditionKeys.push("macd");
-  if (conditions.prop_net_sell_val) stockConditionKeys.push("prop_sell_val");
-
-  // 2. Kiểm tra các điều kiện quản trị rủi ro
-  const riskConditionKeys: string[] = [];
-  if (conditions.take_profit_pct !== null && conditions.take_profit_pct !== undefined && conditions.take_profit_pct > 0) {
-    riskConditionKeys.push("take_profit");
-  }
-  if (conditions.stop_loss_pct !== null && conditions.stop_loss_pct !== undefined && conditions.stop_loss_pct > 0) {
-    riskConditionKeys.push("stop_loss");
-  }
-  if (conditions.trailing_stop_pct !== null && conditions.trailing_stop_pct !== undefined && conditions.trailing_stop_pct > 0) {
-    riskConditionKeys.push("trailing_stop");
-  }
-
-  const totalActive = stockConditionKeys.length + riskConditionKeys.length;
+  const selected = activeConditions(conditions, "sell");
+  const totalActive = selected.length;
 
   return (
     <div className="space-y-4">
@@ -101,12 +80,14 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
         </div>
       </div>
 
+      <LogicHint side="sell" conditions={conditions} guide={guide} />
+
       {/* 2. DANH SÁCH THẺ ĐIỀU KIỆN CỔ PHIẾU */}
       <div className="space-y-3">
         {/* 1. MA */}
-        {conditions.use_ma && (
-          <div className="rounded-xl border border-slate-800 bg-[#16181e] p-3.5 space-y-2.5 transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_ma") && (
+          <ConditionHint side="sell" indicator="use_ma" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-semibold text-slate-200">MA</span>
               <div className="flex items-center gap-2 text-slate-400">
                 <button
@@ -163,7 +144,7 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
 
               <div className="relative">
                 <select
-                  value={conditions.ma_right || "MA 10"}
+                  value={conditions.ma_right || "MA 20"}
                   onChange={(e) => onChange({ ...conditions, ma_right: e.target.value })}
                   className="w-full appearance-none rounded-lg border border-slate-800 bg-[#1e222d] px-2.5 py-1.5 text-xs text-slate-200 focus:border-[#e04f44] focus:outline-none pr-6 cursor-pointer"
                 >
@@ -177,13 +158,13 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
                 <ChevronDown className="pointer-events-none absolute right-2 top-2.5 h-3 w-3 text-slate-400" />
               </div>
             </div>
-          </div>
+          </ConditionHint>
         )}
 
         {/* 2. GIÁ CẮT ĐƯỜNG MA/EMA/BB */}
-        {conditions.use_price_cross && (
-          <div className="rounded-xl border border-slate-800 bg-[#16181e] p-3.5 space-y-2.5 transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_price_cross") && (
+          <ConditionHint side="sell" indicator="use_price_cross" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-semibold text-slate-200">Giá cắt đường MA/EMA/BB</span>
               <div className="flex items-center gap-2 text-slate-400">
                 <button
@@ -236,13 +217,13 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
                 <ChevronDown className="pointer-events-none absolute right-2 top-2.5 h-3 w-3 text-slate-400" />
               </div>
             </div>
-          </div>
+          </ConditionHint>
         )}
 
         {/* 3. RSI (14) */}
-        {conditions.use_rsi && (
-          <div className="rounded-xl border border-slate-800 bg-[#16181e] p-3.5 space-y-2 transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_rsi") && (
+          <ConditionHint side="sell" indicator="use_rsi" guide={guide} conditions={conditions} className="space-y-2">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-semibold text-slate-200">RSI (14)</span>
               <div className="flex items-center gap-2 text-slate-400">
                 <button
@@ -264,6 +245,7 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
               </div>
             </div>
             <DualRangeSlider
+              side="sell"
               min={0}
               max={100}
               step={0.1}
@@ -272,17 +254,17 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
               formatValue={(val) => val.toFixed(2)}
               onChange={(low, high) => onChange({ ...conditions, rsi_min: low, rsi_max: high })}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* 4. GTGD NƯỚC NGOÀI BÁN RÒNG (TỶ) */}
-        {conditions.foreign_net_sell_val && (
-          <div className="rounded-xl border border-slate-800 bg-[#16181e] p-3.5 space-y-2 transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("foreign_net_sell_val") && (
+          <ConditionHint side="sell" indicator="foreign_net_sell_val" guide={guide} conditions={conditions} className="space-y-2">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-semibold text-slate-200">GTGD nước ngoài bán ròng (Tỷ)</span>
               <button
                 type="button"
-                onClick={() => onChange({ ...conditions, foreign_net_sell_val: false })}
+                onClick={() => onChange({ ...conditions, foreign_net_sell: false, foreign_net_sell_val: false })}
                 className="p-1 text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
                 title="Xóa"
               >
@@ -290,6 +272,7 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="sell"
               min={0}
               max={9817}
               step={1}
@@ -298,13 +281,13 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
               formatValue={(val) => Math.round(val).toLocaleString()}
               onChange={(low, high) => onChange({ ...conditions, min_foreign_sell_val: low, max_foreign_sell_val: high })}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* 5. KLGD TỰ DOANH BÁN RÒNG */}
-        {conditions.prop_net_sell_vol && (
-          <div className="rounded-xl border border-slate-800 bg-[#16181e] p-3.5 space-y-2 transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("prop_net_sell_vol") && (
+          <ConditionHint side="sell" indicator="prop_net_sell_vol" guide={guide} conditions={conditions} className="space-y-2">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-semibold text-slate-200">KLGD tự doanh bán ròng</span>
               <button
                 type="button"
@@ -316,6 +299,7 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="sell"
               min={0}
               max={50}
               step={0.1}
@@ -324,13 +308,13 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
               formatValue={(val) => (val === 0 ? "0" : `${val.toFixed(1)} triệu`)}
               onChange={(low, high) => onChange({ ...conditions, min_prop_sell_vol: low, max_prop_sell_vol: high })}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* 6. ADX (14) */}
-        {conditions.use_adx && (
-          <div className="rounded-xl border border-slate-800 bg-[#16181e] p-3.5 space-y-2 transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_adx") && (
+          <ConditionHint side="sell" indicator="use_adx" guide={guide} conditions={conditions} className="space-y-2">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-semibold text-slate-200">ADX (14)</span>
               <div className="flex items-center gap-2 text-slate-400">
                 <button
@@ -352,6 +336,7 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
               </div>
             </div>
             <DualRangeSlider
+              side="sell"
               min={0}
               max={100}
               step={0.1}
@@ -360,13 +345,13 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
               formatValue={(val) => val.toFixed(2)}
               onChange={(low, high) => onChange({ ...conditions, min_adx: low, max_adx: high })}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* 7. EMA */}
-        {conditions.use_ema && (
-          <div className="rounded-xl border border-slate-800 bg-[#16181e] p-3.5 space-y-2.5 transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_ema") && (
+          <ConditionHint side="sell" indicator="use_ema" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-semibold text-slate-200">EMA</span>
               <div className="flex items-center gap-2 text-slate-400">
                 <button
@@ -421,7 +406,7 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
 
               <div className="relative">
                 <select
-                  value={conditions.ema_right || "EMA 10"}
+                  value={conditions.ema_right || "EMA 20"}
                   onChange={(e) => onChange({ ...conditions, ema_right: e.target.value })}
                   className="w-full appearance-none rounded-lg border border-slate-800 bg-[#1e222d] px-2.5 py-1.5 text-xs text-slate-200 focus:border-[#e04f44] focus:outline-none pr-6 cursor-pointer"
                 >
@@ -433,13 +418,13 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
                 <ChevronDown className="pointer-events-none absolute right-2 top-2.5 h-3 w-3 text-slate-400" />
               </div>
             </div>
-          </div>
+          </ConditionHint>
         )}
 
         {/* 8. KLGD NƯỚC NGOÀI BÁN RÒNG */}
-        {conditions.foreign_net_sell_vol && (
-          <div className="rounded-xl border border-slate-800 bg-[#16181e] p-3.5 space-y-2 transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("foreign_net_sell_vol") && (
+          <ConditionHint side="sell" indicator="foreign_net_sell_vol" guide={guide} conditions={conditions} className="space-y-2">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-semibold text-slate-200">KLGD nước ngoài bán ròng</span>
               <button
                 type="button"
@@ -451,6 +436,7 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="sell"
               min={0}
               max={300}
               step={0.5}
@@ -459,13 +445,13 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
               formatValue={(val) => (val === 0 ? "0" : `${val.toFixed(1)} triệu`)}
               onChange={(low, high) => onChange({ ...conditions, min_foreign_sell_vol: low, max_foreign_sell_vol: high })}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* 9. RS */}
-        {conditions.use_rs && (
-          <div className="rounded-xl border border-slate-800 bg-[#16181e] p-3.5 space-y-2 transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_rs") && (
+          <ConditionHint side="sell" indicator="use_rs" guide={guide} conditions={conditions} className="space-y-2">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-semibold text-slate-200">RS</span>
               <div className="flex items-center gap-2 text-slate-400">
                 <button
@@ -487,6 +473,7 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
               </div>
             </div>
             <DualRangeSlider
+              side="sell"
               min={0}
               max={99.93}
               step={0.1}
@@ -495,13 +482,13 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
               formatValue={(val) => val.toFixed(2)}
               onChange={(low, high) => onChange({ ...conditions, min_rs: low, max_rs: high })}
             />
-          </div>
+          </ConditionHint>
         )}
 
         {/* 10. MACD (12,26,9) */}
-        {conditions.use_macd && (
-          <div className="rounded-xl border border-slate-800 bg-[#16181e] p-3.5 space-y-2.5 transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("use_macd") && (
+          <ConditionHint side="sell" indicator="use_macd" guide={guide} conditions={conditions} className="space-y-2.5">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-semibold text-slate-200">MACD (12,26,9)</span>
               <div className="flex items-center gap-2 text-slate-400">
                 <button
@@ -551,13 +538,13 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
                 <ChevronDown className="pointer-events-none absolute right-2 top-2.5 h-3 w-3 text-slate-400" />
               </div>
             </div>
-          </div>
+          </ConditionHint>
         )}
 
         {/* 11. GTGD TỰ DOANH BÁN RÒNG (TỶ) */}
-        {conditions.prop_net_sell_val && (
-          <div className="rounded-xl border border-slate-800 bg-[#16181e] p-3.5 space-y-2 transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("prop_net_sell_val") && (
+          <ConditionHint side="sell" indicator="prop_net_sell_val" guide={guide} conditions={conditions} className="space-y-2">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-semibold text-slate-200">GTGD tự doanh bán ròng (Tỷ)</span>
               <button
                 type="button"
@@ -569,6 +556,7 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
               </button>
             </div>
             <DualRangeSlider
+              side="sell"
               min={0}
               max={48633}
               step={1}
@@ -577,7 +565,7 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
               formatValue={(val) => Math.round(val).toLocaleString()}
               onChange={(low, high) => onChange({ ...conditions, min_prop_sell_val: low, max_prop_sell_val: high })}
             />
-          </div>
+          </ConditionHint>
         )}
       </div>
 
@@ -586,9 +574,9 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
         <div className="text-[13px] font-bold text-slate-200">Quản trị rủi ro</div>
 
         {/* 12. CHỐT LỜI */}
-        {conditions.take_profit_pct !== null && conditions.take_profit_pct !== undefined && conditions.take_profit_pct > 0 && (
-          <div className="rounded-xl border border-slate-800 bg-[#16181e] p-3.5 space-y-2 transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("take_profit_pct") && conditions.take_profit_pct != null && (
+          <ConditionHint side="sell" indicator="take_profit_pct" guide={guide} conditions={conditions} className="space-y-2">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-semibold text-slate-200">Chốt lời</span>
               <button
                 type="button"
@@ -606,11 +594,7 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
                 min="1"
                 max="100"
                 step="1"
-                value={
-                  conditions.take_profit_pct > 1
-                    ? conditions.take_profit_pct
-                    : Math.round(conditions.take_profit_pct * 100)
-                }
+                value={Number((conditions.take_profit_pct * 100).toFixed(5))}
                 onChange={(e) => {
                   const val = Number(e.target.value);
                   onChange({ ...conditions, take_profit_pct: val > 0 ? val / 100 : null });
@@ -618,13 +602,13 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
                 className="w-16 bg-transparent text-right font-bold text-slate-100 focus:outline-none"
               />
             </div>
-          </div>
+          </ConditionHint>
         )}
 
         {/* 13. CẮT LỖ */}
-        {conditions.stop_loss_pct !== null && conditions.stop_loss_pct !== undefined && conditions.stop_loss_pct > 0 && (
-          <div className="rounded-xl border border-slate-800 bg-[#16181e] p-3.5 space-y-2 transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("stop_loss_pct") && conditions.stop_loss_pct != null && (
+          <ConditionHint side="sell" indicator="stop_loss_pct" guide={guide} conditions={conditions} className="space-y-2">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-semibold text-slate-200">Cắt lỗ</span>
               <button
                 type="button"
@@ -642,11 +626,7 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
                 min="1"
                 max="50"
                 step="1"
-                value={
-                  conditions.stop_loss_pct > 1
-                    ? conditions.stop_loss_pct
-                    : Math.round(conditions.stop_loss_pct * 100)
-                }
+                value={Number((conditions.stop_loss_pct * 100).toFixed(5))}
                 onChange={(e) => {
                   const val = Number(e.target.value);
                   onChange({ ...conditions, stop_loss_pct: val > 0 ? val / 100 : null });
@@ -654,13 +634,13 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
                 className="w-16 bg-transparent text-right font-bold text-slate-100 focus:outline-none"
               />
             </div>
-          </div>
+          </ConditionHint>
         )}
 
         {/* 14. TRAILING STOP */}
-        {conditions.trailing_stop_pct !== null && conditions.trailing_stop_pct !== undefined && conditions.trailing_stop_pct > 0 && (
-          <div className="rounded-xl border border-slate-800 bg-[#16181e] p-3.5 space-y-2 transition-all hover:border-slate-700/80">
-            <div className="flex items-center justify-between">
+        {selected.includes("trailing_stop_pct") && conditions.trailing_stop_pct != null && (
+          <ConditionHint side="sell" indicator="trailing_stop_pct" guide={guide} conditions={conditions} className="space-y-2">
+            <div className="flex items-center justify-between pr-6">
               <span className="text-xs font-semibold text-slate-200">Trailing Stop</span>
               <button
                 type="button"
@@ -678,11 +658,7 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
                 min="1"
                 max="30"
                 step="1"
-                value={
-                  conditions.trailing_stop_pct > 1
-                    ? conditions.trailing_stop_pct
-                    : Math.round(conditions.trailing_stop_pct * 100)
-                }
+                value={Number((conditions.trailing_stop_pct * 100).toFixed(5))}
                 onChange={(e) => {
                   const val = Number(e.target.value);
                   onChange({ ...conditions, trailing_stop_pct: val > 0 ? val / 100 : null });
@@ -690,13 +666,13 @@ export const SellConditionAdjuster: React.FC<SellConditionAdjusterProps> = ({
                 className="w-16 bg-transparent text-right font-bold text-slate-100 focus:outline-none"
               />
             </div>
-          </div>
+          </ConditionHint>
         )}
       </div>
 
       {/* 4. TRẠNG THÁI RỖNG (KHI CHƯA CHỌN ĐIỀU KIỆN NÀO) */}
       {totalActive === 0 && (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-[#12141a]/60 py-8 px-4 text-center">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-900/30 py-8 px-4 text-center">
           <p className="text-xs text-slate-400">Chưa có điều kiện bán nào được thiết lập.</p>
           <p className="text-[11px] text-slate-500 mt-1">
             Bấm nút &quot;Thêm điều kiện&quot; để cấu hình tín hiệu kỹ thuật hoặc quản trị rủi ro.
