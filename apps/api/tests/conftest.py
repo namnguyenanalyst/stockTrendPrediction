@@ -3,6 +3,7 @@
 from collections.abc import AsyncGenerator
 
 import httpx
+import pytest
 import pytest_asyncio
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import (
@@ -16,6 +17,12 @@ from sqlalchemy.pool import StaticPool
 from app.db.models import Base
 from app.db.session import get_db
 from app.main import app
+
+
+@pytest.fixture(autouse=True)
+def _disable_real_smtp_in_tests(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Chặn gửi email SMTP thật khi chạy pytest để tránh spam/bounce Gmail."""
+    monkeypatch.setattr("app.routers.auth.send_account_mail", lambda *args, **kwargs: None)
 
 
 @pytest_asyncio.fixture
