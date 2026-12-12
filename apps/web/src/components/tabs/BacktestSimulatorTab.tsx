@@ -6,7 +6,7 @@ import {
   formatSignedPercent,
 } from "@/lib/backtestPresentation";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef } from "react";
 import {
   BookmarkCheck,
   CheckCircle,
@@ -188,7 +188,7 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
   const [detailSymbol, setDetailSymbol] = useState<string | null>(null);
   const [resultsTab, setResultsTab] = useState<"portfolio" | "signals" | "breakdown" | "trades">("portfolio");
 
-  const [queuedRun, setQueuedRun] = useState(false);
+  const [runId, setRunId] = useState(0);
   const currentPayload: AdvancedBacktestRequest = {
     scope_type: scopeType, symbol: selectedSymbol, index_name: selectedIndex,
     sector_name: selectedSector, portfolio_symbols: portfolioSymbols,
@@ -198,17 +198,17 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
     buy_conditions: buyConditions, sell_conditions: sellConditions,
   };
   const requestKey = JSON.stringify([currentPayload, strategyName, activeStrategyId, user?.id, isAuthenticated]);
-  const requestContext = useRef({ key: requestKey, sequence: 0 });
-  if (requestContext.current.key !== requestKey) {
-    requestContext.current = { key: requestKey, sequence: requestContext.current.sequence + 1 };
-  }
-  useEffect(() => {
+  const requestSequence = useRef(0);
+  const [resultKey, setResultKey] = useState(requestKey);
+  if (resultKey !== requestKey) {
+    setResultKey(requestKey);
     setPortfolioResult(null);
     setHasExecuted(false);
     setIsAdvancedLoading(false);
     setExecutionError(null);
-  }, [requestKey]);
-  useEffect(() => () => { requestContext.current.sequence += 1; }, []);
+  }
+  // Invalidate outstanding responses on a committed configuration change or unmount.
+  useLayoutEffect(() => () => { requestSequence.current += 1; }, [requestKey]);
 
   // Nạp dữ liệu ban đầu và nạp Saved Strategies từ LocalStorage
   useEffect(() => {
@@ -357,8 +357,8 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
     setDetailSymbol(null);
 
     const payload = structuredClone(currentPayload);
-    const sequence = ++requestContext.current.sequence;
-    const current = () => requestContext.current.sequence === sequence && requestContext.current.key === requestKey;
+    const sequence = ++requestSequence.current;
+    const current = () => requestSequence.current === sequence;
 
     try {
       const res = await runAdvancedBacktest(payload);
@@ -458,13 +458,16 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
     }
   };
 
-  // Run only after React has committed a loaded strategy's configuration.
+  // A load-and-run action must use the newly committed form, including its validation.
+  const runLoadedStrategy = useEffectEvent(() => { void handleRunAdvancedSimulation(); });
   useEffect(() => {
-    if (queuedRun) {
-      setQueuedRun(false);
-      void handleRunAdvancedSimulation();
-    }
-  }, [queuedRun, handleRunAdvancedSimulation]);
+    if (!runId) return;
+    const sequence = requestSequence.current;
+    const timer = window.setTimeout(() => {
+      if (sequence === requestSequence.current) runLoadedStrategy();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [runId]);
 
   // Đặt lại nhanh dải ngày về 1 năm tới phiên mới nhất
   const handleResetToLatestSession = () => {
@@ -650,7 +653,7 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
     setStrategyViewMode("builder");
 
     if (runImmediately) {
-      setQueuedRun(true);
+      setRunId(id => id + 1);
     }
   };
 
