@@ -204,13 +204,40 @@ def load_stock_dataframe(symbol: str, allow_remote_fetch: bool = True) -> pd.Dat
     }
 
     if clean_sym in index_factors:
-        vni_path = settings.DATA_DIR / "raw" / f"{clean_sym}.parquet"
-        if not vni_path.exists():
-            vni_path = settings.DATA_DIR / "raw" / "VNINDEX.parquet"
+        own_index_path = settings.DATA_DIR / "raw" / f"{clean_sym}.parquet"
+        is_synthetic_fallback = not own_index_path.exists()
+        vni_path = own_index_path if own_index_path.exists() else (settings.DATA_DIR / "raw" / "VNINDEX.parquet")
         if vni_path.exists():
             df_vni = pd.read_parquet(vni_path).sort_values("Date").reset_index(drop=True)
-            c_col = "VNINDEX_Close" if "VNINDEX_Close" in df_vni.columns else ("Close" if "Close" in df_vni.columns else df_vni.columns[1])
-            factor, base_vol = index_factors[clean_sym]
+            df_vni["Date"] = pd.to_datetime(df_vni["Date"])
+            if allow_remote_fetch and clean_sym in ("VNINDEX", "VN30", "HNX", "HNX30", "VN100", "UPCOM") and settings.DATA_DIR.resolve() == (settings.ML_APP_DIR / "data").resolve():
+                try:
+                    from vn_stock.data_ingestion import fetch_daily_index
+                    from vn_stock.market_session import get_target_market_date
+
+                    target_date_str = get_target_market_date()
+                    if df_vni["Date"].max() < pd.to_datetime(target_date_str):
+                        idx_start = (
+                            (pd.Timestamp(target_date_str) - pd.Timedelta(days=180)).strftime("%Y-%m-%d")
+                            if clean_sym not in ("VNINDEX", "VN30")
+                            else "2022-01-01"
+                        )
+                        fresh_vni = fetch_daily_index(clean_sym, start_date=idx_start, end_date=target_date_str)
+                        if fresh_vni is not None and not fresh_vni.empty:
+                            df_vni = fresh_vni.copy()
+                            df_vni["Date"] = pd.to_datetime(df_vni["Date"])
+                            df_vni = df_vni.sort_values("Date").reset_index(drop=True)
+                            is_synthetic_fallback = False
+                except Exception as exc:
+                    logger.warning("Không thể đồng bộ nến mới cho chỉ số %s: %s", clean_sym, exc)
+            own_close_col = f"{clean_sym}_Close"
+            c_col = (
+                own_close_col
+                if own_close_col in df_vni.columns
+                else ("VNINDEX_Close" if "VNINDEX_Close" in df_vni.columns else ("Close" if "Close" in df_vni.columns else df_vni.columns[1]))
+            )
+            fallback_factor, base_vol = index_factors[clean_sym]
+            factor = fallback_factor if is_synthetic_fallback else 1.0
 
             df_out = pd.DataFrame()
             df_out["Date"] = df_vni["Date"]
@@ -260,10 +287,44 @@ def load_stock_dataframe(symbol: str, allow_remote_fetch: bool = True) -> pd.Dat
         df = pd.concat(frames, ignore_index=True)
         df["Symbol"] = clean_sym
         df = df.drop_duplicates(subset=["Date"], keep="last").sort_values("Date").reset_index(drop=True)
+
+        target_date_str: str | None = None
+        if allow_remote_fetch and settings.DATA_DIR.resolve() == (settings.ML_APP_DIR / "data").resolve():
+            try:
+                from vn_stock.data_ingestion import fetch_stock_data
+                from vn_stock.market_session import get_target_market_date
+
+                target_date_str = get_target_market_date()
+                if df["Date"].max() < pd.to_datetime(target_date_str):
+                    fresh_df = fetch_stock_data(clean_sym, end_date=target_date_str)
+                    if fresh_df is not None and not fresh_df.empty:
+                        fresh_df = fresh_df.copy()
+                        fresh_df["Date"] = pd.to_datetime(fresh_df["Date"])
+                        df = (
+                            pd.concat([df, fresh_df], ignore_index=True)
+                            .drop_duplicates(subset=["Date"], keep="last")
+                            .sort_values("Date")
+                            .reset_index(drop=True)
+                        )
+                        df["Symbol"] = clean_sym
+            except Exception as exc:
+                logger.warning("Không thể đồng bộ nến mới cho %s: %s", clean_sym, exc)
+
         # Recompute the market feature after raw rows replace derived panel rows.
-        index_path = settings.DATA_DIR / "raw" / "VNINDEX.parquet"
-        if index_path.exists():
-            index = pd.read_parquet(index_path).sort_values("Date")
+        index = None
+        if target_date_str is not None:
+            try:
+                from vn_stock.data_ingestion import fetch_daily_index
+
+                index = fetch_daily_index("VNINDEX", end_date=target_date_str)
+            except Exception:
+                index = None
+        if index is None:
+            index_path = settings.DATA_DIR / "raw" / "VNINDEX.parquet"
+            if index_path.exists():
+                index = pd.read_parquet(index_path)
+        if index is not None and not index.empty:
+            index = index.sort_values("Date")
             index["Date"] = pd.to_datetime(index["Date"])
             close_col = "VNINDEX_Close" if "VNINDEX_Close" in index else "Close"
             returns = pd.Series(index[close_col].pct_change().to_numpy(), index=index["Date"])
@@ -769,23 +830,53 @@ def get_market_board_data() -> MarketBoardResponse:
         reverse=True,
     )[:10]
 
+    advancing_cnt = sum(1 for s in stocks if s.change_pct > 0)
+    declining_cnt = sum(1 for s in stocks if s.change_pct < 0)
+    unchanged_cnt = sum(1 for s in stocks if s.change_pct == 0)
+    ceiling_cnt = sum(1 for s in stocks if s.change_pct >= 6.8)
+    floor_cnt = sum(1 for s in stocks if s.change_pct <= -6.8)
     breadth = MarketBreadth(
-        ceiling=3,
-        advancing=22,
-        unchanged=4,
-        declining=1,
-        floor=0,
+        ceiling=ceiling_cnt,
+        advancing=advancing_cnt,
+        unchanged=unchanged_cnt,
+        declining=declining_cnt,
+        floor=floor_cnt,
     )
 
+    vni_date_str = (
+        pd.to_datetime(vni_df.iloc[-1]["Date"]).strftime("%d/%m/%Y")
+        if vni_df is not None and not vni_df.empty
+        else "gần nhất"
+    )
+    if vni_pct > 0.5:
+        trend_phrase = "tăng tích cực"
+    elif vni_pct > 0:
+        trend_phrase = "tăng nhẹ"
+    elif vni_pct < -0.5:
+        trend_phrase = "điều chỉnh giảm"
+    elif vni_pct < 0:
+        trend_phrase = "giảm nhẹ"
+    else:
+        trend_phrase = "đi ngang"
+
+    leaders_text = ""
+    if top_gainers:
+        leaders = ", ".join(f"{g.symbol} ({g.change_pct:+.2f}%)" for g in top_gainers[:3])
+        leaders_text = f" Nhóm dẫn dắt tăng gồm {leaders}."
+    laggards_text = ""
+    if top_losers:
+        laggards = ", ".join(f"{l.symbol} ({l.change_pct:+.2f}%)" for l in top_losers[:2])
+        laggards_text = f" Áp lực điều chỉnh tập trung tại {laggards}."
+
     ai_insight = (
-        f"Vnindex phiên {vni_df.iloc[-1]['Date'].strftime('%d/%m/%Y') if vni_df is not None else 'gần nhất'} "
-        f"tăng mạnh {vni_pct:+.2f}% (+{vni_chg:.2f} điểm), đóng cửa tại {vni_close:,.2f} điểm. "
-        "Dòng tiền thông minh lan tỏa áp đảo (246 mã tăng / 78 mã giảm), dẫn dắt bởi nhóm Bất động sản (VIC tăng kịch trần +6.99%) "
-        "và nhóm Bán lẻ (MWG +1.20%), trong khi nhóm Công nghệ (FPT) duy trì tích lũy tại vùng hỗ trợ kỹ thuật."
+        f"VN-Index phiên {vni_date_str} {trend_phrase} {vni_pct:+.2f}% ({vni_chg:+.2f} điểm), "
+        f"đóng cửa tại {vni_close:,.2f} điểm. Độ rộng rổ theo dõi ghi nhận "
+        f"{advancing_cnt} mã tăng / {declining_cnt} mã giảm / {unchanged_cnt} mã đứng giá."
+        f"{leaders_text}{laggards_text}"
     )
 
     return MarketBoardResponse(
-        updated_at=datetime.now().strftime("%H:%M:%S %d/%m/%Y"),
+        updated_at=f"{datetime.now().strftime('%H:%M:%S')} {vni_date_str}",
         indices=indices,
         breadth=breadth,
         stocks=stocks,

@@ -2,7 +2,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 
-from app.core.deps import get_current_active_user
+from app.core.deps import get_current_active_user, verify_internal_worker_secret
 from app.models.schemas import (
     MarketBoardResponse,
     StockHistoryResponse,
@@ -116,6 +116,19 @@ def get_sync_status() -> dict:
 )
 def trigger_sync() -> dict:
     """Endpoint kích hoạt đồng bộ dữ liệu thị trường."""
+    from app.services.prediction_service import trigger_market_sync
+
+    return trigger_market_sync()
+
+
+@router.post(
+    "/internal/sync",
+    dependencies=[Depends(verify_internal_worker_secret)],
+    summary="Đồng bộ nến thị trường nội bộ (dành cho Worker định kỳ)",
+    description="Endpoint nội bộ bảo vệ bởi X-Internal-Worker-Secret để đồng bộ dữ liệu cuối ngày sau phiên ATC.",
+)
+def trigger_internal_sync() -> dict:
+    """Endpoint đồng bộ dữ liệu thị trường cho background worker."""
     from app.services.prediction_service import trigger_market_sync
 
     return trigger_market_sync()
