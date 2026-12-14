@@ -64,6 +64,7 @@ services:
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
       FRONTEND_PUBLIC_URL: ${FRONTEND_PUBLIC_URL:?Set FRONTEND_PUBLIC_URL to the public Web URL}
       INTERNAL_WORKER_SECRET: ${INTERNAL_WORKER_SECRET:-}
+      AUTO_SYNC_ON_STARTUP: "false"
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:
@@ -95,7 +96,7 @@ services:
     user: "${ML_WRITER_UID:-1001}:${ML_WRITER_GID:-1001}"
     environment:
       <<: *api_environment
-      AUTO_SYNC_ON_STARTUP: "false"
+      AUTO_SYNC_ON_STARTUP: "true"
     volumes:
       - ./apps/api/app:/app/apps/api/app:ro
       - ./apps/ml/models:/app/apps/ml/models
@@ -108,9 +109,9 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\" || exit 1"]
       interval: 10s
-      timeout: 5s
+      timeout: 15s
       retries: 5
-      start_period: 10s
+      start_period: 30s
     networks:
       - vn_stock_net
 

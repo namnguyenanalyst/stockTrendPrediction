@@ -86,6 +86,65 @@ def trigger_retrain(
         raise RuntimeError(f"Connection Error: {url_err.reason}") from url_err
 
 
+def trigger_daily_sync(
+    api_base_url: str,
+    secret: str | None,
+    timeout: int = 300,
+) -> dict:
+    """Gửi HTTP POST yêu cầu Training API đồng bộ nến thị trường mới nhất sau phiên ATC."""
+    if not secret:
+        raise ValueError("INTERNAL_WORKER_SECRET không được để trống hoặc None.")
+
+    endpoint = f"{api_base_url.rstrip('/')}/api/stocks/internal/sync"
+    headers = {
+        "Content-Type": "application/json",
+        "X-Internal-Worker-Secret": secret,
+        "User-Agent": "VNStock-Autonomous-Retrain-Worker/1.0",
+    }
+    req = request.Request(endpoint, data=b"{}", headers=headers, method="POST")
+    logger.info("Bắt đầu đồng bộ dữ liệu cuối ngày tại: %s", endpoint)
+    start_time = time.time()
+
+    try:
+        with request.urlopen(req, timeout=timeout) as response:
+            status_code = response.getcode()
+            raw_body = response.read().decode("utf-8")
+            result = json.loads(raw_body)
+            elapsed = time.time() - start_time
+            logger.info(
+                "Đồng bộ dữ liệu cuối ngày hoàn tất [HTTP %d] trong %.2f giây: status=%s",
+                status_code,
+                elapsed,
+                result.get("status", "OK"),
+            )
+            return result
+    except error.HTTPError as http_err:
+        err_msg = http_err.read().decode("utf-8") if http_err.fp else str(http_err)
+        logger.error("API sync trả về lỗi HTTP %d: %s", http_err.code, err_msg)
+        raise RuntimeError(f"HTTP Error {http_err.code}: {err_msg}") from http_err
+    except error.URLError as url_err:
+        logger.error("Không thể kết nối tới API sync tại %s: %s", endpoint, url_err.reason)
+        raise RuntimeError(f"Connection Error: {url_err.reason}") from url_err
+
+
+def is_daily_sync_time(
+    current_dt: datetime,
+    last_sync_date: str | None,
+    target_hour: int = 15,
+    target_minute: int = 15,
+    window_minutes: int = 15,
+) -> bool:
+    """Kiểm tra cửa sổ đồng bộ cuối ngày sau phiên ATC (Thứ 2 - Thứ 6, 15:15 - 15:30 ICT)."""
+    today_str = current_dt.strftime("%Y-%m-%d")
+    if last_sync_date == today_str:
+        return False
+    if current_dt.weekday() >= 5:
+        return False
+    return current_dt.hour == target_hour and (
+        target_minute <= current_dt.minute < target_minute + window_minutes
+    )
+
+
 def is_scheduled_time(
     current_dt: datetime,
     last_run_date: str | None,
@@ -126,11 +185,23 @@ def run_worker_loop(
         target_minute,
     )
 
+    logger.info("Lịch đồng bộ nến hàng ngày: Thứ 2 - Thứ 6 lúc 15:15 (Giờ Việt Nam UTC+7)")
+
     last_run_date: str | None = None
+    last_sync_date: str | None = None
 
     while True:
         try:
             now_ict = get_current_ict_time()
+            if is_daily_sync_time(current_dt=now_ict, last_sync_date=last_sync_date):
+                logger.info("Phát hiện lịch đồng bộ sau phiên ATC (15:15 ICT). Bắt đầu kéo nến mới...")
+                try:
+                    trigger_daily_sync(api_base_url=api_base_url, secret=secret)
+                    last_sync_date = now_ict.strftime("%Y-%m-%d")
+                    logger.info("Đã hoàn tất đồng bộ nến thị trường ngày %s", last_sync_date)
+                except (RuntimeError, ValueError, OSError, TimeoutError, error.URLError, error.HTTPError) as exc:
+                    logger.error("Lỗi đồng bộ dữ liệu cuối ngày: %s", exc)
+
             if is_scheduled_time(
                 current_dt=now_ict,
                 last_run_date=last_run_date,
