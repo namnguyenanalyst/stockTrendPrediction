@@ -521,6 +521,101 @@ def test_fetch_stock_data_fallback_resilience(tmp_path):
         assert df_result["Close"].iloc[-1] == 41.0
 
 
+def test_fetch_stock_and_index_readonly_filesystem_preserves_tail_and_caches_in_ram(tmp_path):
+    """Khi thư mục raw chỉ đọc (EROFS), không tải lại toàn bộ và giữ nến mới trong RAM."""
+    import errno
+    from unittest.mock import MagicMock
+
+    from vn_stock.data_ingestion import _READONLY_MEMORY_CACHE, _atomic_save_parquet
+
+    _READONLY_MEMORY_CACHE.clear()
+
+    cached_dates = pd.date_range("2024-01-01", "2024-01-05", freq="B")
+    tail_dates = pd.date_range("2024-01-08", "2024-01-10", freq="B")
+
+    cached_stock = pd.DataFrame({
+        "Date": cached_dates,
+        "Symbol": ["ROSYM"] * len(cached_dates),
+        "Open": [40.0] * len(cached_dates),
+        "High": [42.0] * len(cached_dates),
+        "Low": [39.0] * len(cached_dates),
+        "Close": [41.0] * len(cached_dates),
+        "Volume": [50000] * len(cached_dates),
+    })
+    tail_stock = pd.DataFrame({
+        "Date": tail_dates,
+        "Symbol": ["ROSYM"] * len(tail_dates),
+        "Open": [43.0] * len(tail_dates),
+        "High": [45.0] * len(tail_dates),
+        "Low": [42.0] * len(tail_dates),
+        "Close": [44.0] * len(tail_dates),
+        "Volume": [60000] * len(tail_dates),
+    })
+
+    cached_idx = pd.DataFrame({
+        "Date": cached_dates,
+        "VNINDEX_Close": [1200.0] * len(cached_dates),
+    })
+    tail_idx = pd.DataFrame({
+        "Date": tail_dates,
+        "VNINDEX_Close": [1215.0] * len(tail_dates),
+    })
+
+    _atomic_save_parquet(cached_stock, tmp_path / "ROSYM.parquet")
+    _atomic_save_parquet(cached_idx, tmp_path / "VNINDEX.parquet")
+
+    ro_error = OSError(errno.EROFS, "Read-only file system")
+
+    with (
+        patch("vn_stock.data_ingestion.RAW_DATA_DIR", tmp_path),
+        patch("vn_stock.data_ingestion._atomic_save_parquet", side_effect=ro_error),
+        patch("vn_stock.data_ingestion.SSIFastConnectClient") as mock_client_cls,
+    ):
+        mock_client = MagicMock()
+        mock_client.get_daily_ohlcv.return_value = tail_stock
+        mock_client.get_daily_index.return_value = tail_idx
+        mock_client_cls.return_value = mock_client
+
+        stock_res = fetch_stock_data(
+            symbol="ROSYM",
+            start_date="2024-01-01",
+            end_date="2024-01-10",
+            save_to_raw=True,
+        )
+        idx_res = fetch_daily_index(
+            index_id="VNINDEX",
+            start_date="2024-01-01",
+            end_date="2024-01-10",
+            save_to_raw=True,
+        )
+
+        # Trả về dữ liệu đã ghép nến mới (không bị rớt về cache cũ)
+        assert pd.to_datetime(stock_res["Date"]).max() == pd.Timestamp("2024-01-10")
+        assert pd.to_datetime(idx_res["Date"]).max() == pd.Timestamp("2024-01-10")
+        # Chỉ gọi SSI đúng 1 lần cho phần đuôi (không fallback tải lại toàn bộ)
+        assert mock_client.get_daily_ohlcv.call_count == 1
+        assert mock_client.get_daily_index.call_count == 1
+
+        # Lần gọi thứ 2 lấy từ RAM cache, không gọi SSI nữa
+        stock_res_2 = fetch_stock_data(
+            symbol="ROSYM",
+            start_date="2024-01-01",
+            end_date="2024-01-10",
+            save_to_raw=True,
+        )
+        idx_res_2 = fetch_daily_index(
+            index_id="VNINDEX",
+            start_date="2024-01-01",
+            end_date="2024-01-10",
+            save_to_raw=True,
+        )
+        assert len(stock_res_2) == len(stock_res)
+        assert len(idx_res_2) == len(idx_res)
+        assert mock_client.get_daily_ohlcv.call_count == 1
+        assert mock_client.get_daily_index.call_count == 1
+
+
+
 
 
 

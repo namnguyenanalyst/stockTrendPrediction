@@ -1,3 +1,4 @@
+import errno
 import logging
 import os
 from pathlib import Path
@@ -31,6 +32,28 @@ logger = logging.getLogger(__name__)
 # Single-flight lock registry để chống cache stampede khi nhiều request cùng thiếu nến
 _symbol_locks: dict[str, threading.Lock] = {}
 _registry_lock = threading.Lock()
+_readonly_cache_lock = threading.Lock()
+_READONLY_MEMORY_CACHE: dict[tuple[str, str, str, str], tuple[float, pd.DataFrame]] = {}
+_READONLY_CACHE_TTL_SECONDS = 120.0
+
+
+def _get_readonly_cache(cache_key: tuple[str, str, str, str]) -> pd.DataFrame | None:
+    """Đọc dữ liệu mới từ RAM khi thư mục raw được mount chỉ đọc (:ro)."""
+    with _readonly_cache_lock:
+        entry = _READONLY_MEMORY_CACHE.get(cache_key)
+        if entry is None:
+            return None
+        cached_at, df = entry
+        if (time.monotonic() - cached_at) > _READONLY_CACHE_TTL_SECONDS:
+            _READONLY_MEMORY_CACHE.pop(cache_key, None)
+            return None
+        return df.copy()
+
+
+def _set_readonly_cache(cache_key: tuple[str, str, str, str], df: pd.DataFrame) -> None:
+    """Lưu tạm dữ liệu mới trong RAM khi không thể ghi xuống thư mục raw chỉ đọc."""
+    with _readonly_cache_lock:
+        _READONLY_MEMORY_CACHE[cache_key] = (time.monotonic(), df.copy())
 
 
 def _get_symbol_lock(symbol: str) -> threading.Lock:
@@ -151,6 +174,27 @@ def _atomic_save_parquet(df: pd.DataFrame, target_path: Path) -> None:
                 pass
 
 
+def _save_raw_cache(
+    df: pd.DataFrame,
+    target_path: Path,
+    cache_key: tuple[str, str, str, str] | None = None,
+) -> None:
+    """Lưu cache parquet ra đĩa; nếu hệ thống tệp chỉ đọc (:ro), giữ dữ liệu trong RAM."""
+    try:
+        _atomic_save_parquet(df, target_path)
+    except OSError as exc:
+        if exc.errno in (errno.EROFS, errno.EACCES, errno.EPERM):
+            logger.warning(
+                "Bỏ qua lưu cache %s vì hệ thống tệp chỉ đọc (%s); sử dụng dữ liệu mới trong bộ nhớ.",
+                target_path.name,
+                exc,
+            )
+            if cache_key is not None:
+                _set_readonly_cache(cache_key, df)
+            return
+        raise
+
+
 def clean_stock_data(df: pd.DataFrame, symbol: str | None = None) -> pd.DataFrame:
     """Chuẩn hóa tên cột sang tiếng Anh nhất quán, sửa lỗi thuật ngữ và sắp xếp thời gian."""
     data = df.copy()
@@ -232,8 +276,12 @@ def fetch_daily_index(
     raw_parquet_path = RAW_DATA_DIR / f"{index_id.upper()}.parquet"
     raw_csv_path = RAW_DATA_DIR / f"{index_id.upper()}.csv"
     effective_end = end_date or get_default_end_date()
+    cache_key = ("index", index_id.upper(), start_date, effective_end)
 
     if not force_refresh:
+        mem_df = _get_readonly_cache(cache_key)
+        if mem_df is not None:
+            return mem_df
         cached_df = None
         if raw_parquet_path.exists():
             cached_df = pd.read_parquet(raw_parquet_path)
@@ -283,7 +331,7 @@ def fetch_daily_index(
                                 symbol_name=index_id,
                             )
                             if save_to_raw:
-                                _atomic_save_parquet(combined, raw_parquet_path)
+                                _save_raw_cache(combined, raw_parquet_path, cache_key=cache_key)
                             return combined
                         return cached_df
                 except Exception as exc:  # noqa: BLE001
@@ -303,7 +351,7 @@ def fetch_daily_index(
     df[f"{index_id.upper()}_Return_1d"] = df[f"{index_id.upper()}_Close"].pct_change(1)
 
     if save_to_raw:
-        _atomic_save_parquet(df, raw_parquet_path)
+        _save_raw_cache(df, raw_parquet_path, cache_key=cache_key)
 
     return df
 
@@ -322,9 +370,13 @@ def fetch_stock_data(
     force_refresh = force_refresh or require_fresh
     symbol = symbol.upper()
     effective_end = end_date or get_default_end_date()
+    cache_key = ("stock", symbol, start_date, effective_end)
 
     # 1. Fast-path: Kiểm tra cache trước khi khóa (tránh block các request đọc khi cache đã đủ)
     if not force_refresh:
+        mem_df = _get_readonly_cache(cache_key)
+        if mem_df is not None:
+            return mem_df
         local_df = load_local_data(symbol)
         if local_df is not None and not local_df.empty:
             if check_cache_coverage(local_df, start_date=start_date, end_date=effective_end):
@@ -366,7 +418,7 @@ def fetch_stock_data(
                                 )
                                 if save_to_raw:
                                     parquet_path = RAW_DATA_DIR / f"{symbol}.parquet"
-                                    _atomic_save_parquet(combined, parquet_path)
+                                    _save_raw_cache(combined, parquet_path, cache_key=cache_key)
                                 return combined
                         return local_df
                     except Exception as inc_exc:
@@ -412,7 +464,7 @@ def fetch_stock_data(
 
         if save_to_raw:
             parquet_path = RAW_DATA_DIR / f"{symbol}.parquet"
-            _atomic_save_parquet(cleaned_df, parquet_path)
+            _save_raw_cache(cleaned_df, parquet_path, cache_key=cache_key)
 
         return cleaned_df
 
@@ -490,7 +542,7 @@ def sync_latest_market_data(
     synced_symbols = []
     errors = {}
 
-    # 1. Đồng bộ các chỉ số thị trường chính
+    # 1. Đồng bộ các chỉ số thị trường chính (VNINDEX & VN30 đầy đủ lịch sử; các chỉ số phụ 180 ngày gần nhất)
     for idx_id in ["VNINDEX", "VN30"]:
         try:
             fetch_daily_index(index_id=idx_id, end_date=target_date, force_refresh=force)
@@ -498,6 +550,19 @@ def sync_latest_market_data(
         except Exception as exc:
             logger.warning("Lỗi đồng bộ chỉ số %s: %s", idx_id, exc)
             errors[idx_id] = str(exc)
+
+    aux_start = (pd.Timestamp(target_date) - pd.Timedelta(days=180)).strftime("%Y-%m-%d")
+    for idx_id in ["HNX", "HNX30", "VN100", "UPCOM"]:
+        try:
+            fetch_daily_index(
+                index_id=idx_id,
+                start_date=aux_start,
+                end_date=target_date,
+                force_refresh=force,
+            )
+            synced_symbols.append(idx_id)
+        except Exception as exc:
+            logger.warning("Không thể đồng bộ chỉ số phụ %s: %s", idx_id, exc)
 
     # 2. Đồng bộ các mã chỉ định
     target_list = resolve_target_symbols(symbols)

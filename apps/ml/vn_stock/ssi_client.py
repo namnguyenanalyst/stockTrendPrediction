@@ -267,11 +267,16 @@ class SSIFastConnectClient:
 
         records: list[dict[str, Any]] = []
         cur_start = start_dt
+        ssi_index_id_map = {
+            "HNX": "HNXIndex",
+            "UPCOM": "HNXUpcomIndex",
+        }
+        api_index_id = ssi_index_id_map.get(index_id.upper(), index_id.upper())
 
         while cur_start <= end_dt:
             cur_end = min(cur_start + timedelta(days=chunk_days), end_dt)
             params = {
-                "indexId": index_id.upper(),
+                "indexId": api_index_id,
                 "fromDate": cur_start.strftime("%d/%m/%Y"),
                 "toDate": cur_end.strftime("%d/%m/%Y"),
                 "pageIndex": 1,
