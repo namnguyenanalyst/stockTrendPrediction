@@ -418,7 +418,7 @@ class BacktestConditionFilter(BaseModel):
     use_adx: bool = Field(default=False, description="ADX (14)")
     min_adx: float | None = Field(default=None, description="Ngưỡng ADX tối thiểu")
     max_adx: float | None = Field(default=None, description="Ngưỡng ADX tối đa")
-    use_rs: bool = Field(default=False, description="RS Relative Strength so với VN-Index")
+    use_rs: bool = Field(default=False, description="RS Relative Strength (phân vị lợi suất 60 phiên theo lịch sử của mã)")
     min_rs: float | None = Field(default=None, description="Ngưỡng RS tối thiểu")
     max_rs: float | None = Field(default=None, description="Ngưỡng RS tối đa")
     use_rsi: bool = Field(default=False, description="Điều kiện RSI")

@@ -262,27 +262,35 @@ export const SellConditionModal: React.FC<SellConditionModalProps> = ({
 
                 {/* 4. GTGD nước ngoài bán ròng (Tỷ) */}
                 <IndicatorTooltip indicator="foreign_net_sell_val">
-                  <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
+                  <label className="flex items-center gap-2 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("foreign_net_sell_val")}
                       onChange={(e) => setLocal({ ...local, foreign_net_sell: false, foreign_net_sell_val: e.target.checked })}
-                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
+                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-not-allowed"
                     />
-                    <span>GTGD nước ngoài bán ròng (Tỷ)</span>
+                    <span>
+                      GTGD nước ngoài bán ròng (Tỷ)
+                      <span className="ml-1 text-[10px] text-amber-400/90">(Chưa có dữ liệu lịch sử)</span>
+                    </span>
                   </label>
                 </IndicatorTooltip>
 
                 {/* 5. KLGD tự doanh bán ròng */}
                 <IndicatorTooltip indicator="prop_net_sell_vol">
-                  <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
+                  <label className="flex items-center gap-2 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("prop_net_sell_vol")}
                       onChange={(e) => setLocal({ ...local, prop_net_sell_vol: e.target.checked })}
-                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
+                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-not-allowed"
                     />
-                    <span>KLGD tự doanh bán ròng</span>
+                    <span>
+                      KLGD tự doanh bán ròng
+                      <span className="ml-1 text-[10px] text-amber-400/90">(Chưa có dữ liệu lịch sử)</span>
+                    </span>
                   </label>
                 </IndicatorTooltip>
 
@@ -314,14 +322,18 @@ export const SellConditionModal: React.FC<SellConditionModalProps> = ({
 
                 {/* 8. KLGD nước ngoài bán ròng */}
                 <IndicatorTooltip indicator="foreign_net_sell_vol">
-                  <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
+                  <label className="flex items-center gap-2 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("foreign_net_sell_vol")}
                       onChange={(e) => setLocal({ ...local, foreign_net_sell_vol: e.target.checked })}
-                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
+                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-not-allowed"
                     />
-                    <span>KLGD nước ngoài bán ròng</span>
+                    <span>
+                      KLGD nước ngoài bán ròng
+                      <span className="ml-1 text-[10px] text-amber-400/90">(Chưa có dữ liệu lịch sử)</span>
+                    </span>
                   </label>
                 </IndicatorTooltip>
 
@@ -353,14 +365,18 @@ export const SellConditionModal: React.FC<SellConditionModalProps> = ({
 
                 {/* 11. GTGD tự doanh bán ròng (Tỷ) */}
                 <IndicatorTooltip indicator="prop_net_sell_val">
-                  <label className="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-slate-100">
+                  <label className="flex items-center gap-2 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("prop_net_sell_val")}
                       onChange={(e) => setLocal({ ...local, prop_net_sell_val: e.target.checked })}
-                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-pointer"
+                      className="accent-rose-500 rounded h-3.5 w-3.5 cursor-not-allowed"
                     />
-                    <span>GTGD tự doanh bán ròng (Tỷ)</span>
+                    <span>
+                      GTGD tự doanh bán ròng (Tỷ)
+                      <span className="ml-1 text-[10px] text-amber-400/90">(Chưa có dữ liệu lịch sử)</span>
+                    </span>
                   </label>
                 </IndicatorTooltip>
               </div>

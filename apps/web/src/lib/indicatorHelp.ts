@@ -21,7 +21,7 @@ export const indicatorHelp: Record<Indicator, readonly [string, string, string?]
   use_macd: ["Hội tụ và phân kỳ trung bình động (MACD)", "Hiệu giữa hai đường EMA. So sánh với đường tín hiệu hoặc mốc 0 để quan sát thay đổi động lượng."],
   use_bb: ["Dải Bollinger", "Các dải quanh đường trung bình thay đổi theo độ biến động. Dùng để quan sát vị trí giá so với biên."],
   use_adx: ["Chỉ số định hướng trung bình (ADX)", "Đo độ mạnh của xu hướng trên thang 0–100. Chỉ số này không cho biết chiều tăng hay giảm."],
-  use_rs: ["Sức mạnh giá tương đối (RS)", "So sánh diễn biến giá với một mốc tham chiếu. Khác RSI, chỉ số này phụ thuộc dữ liệu so sánh."],
+  use_rs: ["Sức mạnh giá tương đối (RS)", "Xếp hạng phân vị lợi suất 60 phiên của cổ phiếu theo chuỗi lịch sử của chính mã đó (thang 0–99,93)."],
   use_rsi: ["Chỉ số sức mạnh tương đối (RSI)", "So sánh mức tăng và giảm giá trong 14 kỳ để quan sát động lượng trên thang 0–100. Các vùng cực trị không đảm bảo đảo chiều."],
   use_price_increase: ["Giá giữa hai phiên", "T0 là phiên đang xét, T−1 là phiên liền trước. Chọn loại giá ở mỗi phiên để so sánh."],
   use_price_cross: ["Giá so với đường chỉ báo", "So sánh giá với MA, EMA hoặc dải Bollinger. Cắt qua đường là sự thay đổi vị trí giữa hai phiên."],

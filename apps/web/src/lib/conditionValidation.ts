@@ -49,6 +49,35 @@ const sell = [
 export const risk = ["take_profit_pct", "stop_loss_pct", "trailing_stop_pct"] as const;
 export type Indicator = (typeof buy | typeof sell | typeof risk)[number];
 
+export const UNSUPPORTED_HISTORICAL_CONDITIONS: ReadonlySet<Indicator> = new Set<Indicator>([
+  "use_market_cap",
+  "growth_rev_latest",
+  "growth_rev_prev",
+  "growth_rev_ttm",
+  "growth_np_latest",
+  "growth_np_prev",
+  "growth_np_ttm",
+  "use_pe",
+  "use_pb",
+  "use_ps",
+  "use_roa",
+  "use_roe",
+  "use_eps",
+  "growth_eps",
+  "foreign_net_val",
+  "foreign_net_vol",
+  "prop_net_val",
+  "prop_net_vol",
+  "foreign_net_sell_val",
+  "foreign_net_sell_vol",
+  "prop_net_sell_val",
+  "prop_net_sell_vol",
+]);
+
+export function isUnsupportedHistoricalCondition(key: Indicator): boolean {
+  return UNSUPPORTED_HISTORICAL_CONDITIONS.has(key);
+}
+
 export function createEmptyStrategyConditions(): Record<Side, Filter> {
   return {
     buy: { condition_logic: "AND", market_condition: "all" },
@@ -75,6 +104,8 @@ export function conditionIssue(b: Filter, s: Filter) {
   if (!activeConditions(b, "buy").length) missing.push("Mua");
   if (!activeConditions(s, "sell").length) missing.push("Bán");
   if (missing.length) return "Cần thêm ít nhất một điều kiện " + missing.join(" và một điều kiện ") + " để kiểm thử.";
+  if ([...activeConditions(b, "buy"), ...activeConditions(s, "sell")].some(isUnsupportedHistoricalCondition))
+    return "Một số điều kiện cơ bản/dòng tiền chưa có dữ liệu lịch sử để kiểm thử. Hãy gỡ các điều kiện này trước khi chạy.";
   if (risk.some(key => s[key] != null && (!Number.isFinite(s[key]) || Number(s[key]) < 0 || Number(s[key]) > 1)))
     return "Tỷ lệ quản trị rủi ro phải nằm trong khoảng 0–100%.";
   for (const c of [b,s]) {

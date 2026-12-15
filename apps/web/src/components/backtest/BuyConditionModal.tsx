@@ -171,14 +171,18 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
 
                 {/* 2. Vốn hóa (Tỷ) */}
                 <IndicatorTooltip indicator="use_market_cap">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("use_market_cap")}
                       onChange={(e) => setLocal({ ...local, use_market_cap: e.target.checked })}
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
-                    <span>Vốn hóa (Tỷ)</span>
+                    <span>
+                      Vốn hóa (Tỷ)
+                      <span className="ml-1.5 text-[10px] text-amber-400/90">(Chưa có dữ liệu lịch sử)</span>
+                    </span>
                   </label>
                 </IndicatorTooltip>
 
@@ -295,8 +299,6 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
                         setLocal({
                           ...local,
                           use_price_cross: e.target.checked,
-                          use_bb: e.target.checked,
-                          use_ema: e.target.checked,
                         })
                       }
                       className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
@@ -304,21 +306,66 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
                     <span>Giá cắt đường MA/EMA/BB</span>
                   </label>
                 </IndicatorTooltip>
+
+                {/* 7. EMA */}
+                <IndicatorTooltip indicator="use_ema">
+                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes("use_ema")}
+                      onChange={(e) => setLocal({ ...local, use_ema: e.target.checked })}
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                    />
+                    <span>EMA</span>
+                  </label>
+                </IndicatorTooltip>
+
+                {/* 8. MACD (12,26,9) */}
+                <IndicatorTooltip indicator="use_macd">
+                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes("use_macd")}
+                      onChange={(e) => setLocal({ ...local, use_macd: e.target.checked })}
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                    />
+                    <span>MACD (12,26,9)</span>
+                  </label>
+                </IndicatorTooltip>
+
+                {/* 9. Bollinger Bands (20, 2) */}
+                <IndicatorTooltip indicator="use_bb">
+                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes("use_bb")}
+                      onChange={(e) => setLocal({ ...local, use_bb: e.target.checked })}
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                    />
+                    <span>Bollinger Bands (20, 2)</span>
+                  </label>
+                </IndicatorTooltip>
               </div>
             </div>
 
             {/* NHÓM 3: Kết quả kinh doanh */}
             <div className="mb-6 space-y-2.5">
-              <h5 className="text-xs font-semibold text-slate-400">Kết quả kinh doanh</h5>
+              <div className="flex items-center gap-2">
+                <h5 className="text-xs font-semibold text-slate-400">Kết quả kinh doanh</h5>
+                <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-400 border border-amber-500/20">
+                  Chưa có dữ liệu lịch sử
+                </span>
+              </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {/* 1. Tăng trưởng doanh thu quý gần nhất (YoY) */}
                 <IndicatorTooltip indicator="growth_rev_latest">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("growth_rev_latest")}
                       onChange={(e) => setLocal({ ...local, growth_rev_latest: e.target.checked })}
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
                     <span>Tăng trưởng doanh thu quý gần nhất (YoY)</span>
                   </label>
@@ -326,12 +373,13 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
 
                 {/* 2. Tăng trưởng doanh thu quý liền trước (YoY) */}
                 <IndicatorTooltip indicator="growth_rev_prev">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("growth_rev_prev")}
                       onChange={(e) => setLocal({ ...local, growth_rev_prev: e.target.checked })}
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
                     <span>Tăng trưởng doanh thu quý liền trước (YoY)</span>
                   </label>
@@ -339,12 +387,13 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
 
                 {/* 3. Tăng trưởng doanh thu quý trượt 12 tháng (YoY) */}
                 <IndicatorTooltip indicator="growth_rev_ttm">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("growth_rev_ttm")}
                       onChange={(e) => setLocal({ ...local, growth_rev_ttm: e.target.checked })}
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
                     <span className="border-b border-dotted border-slate-600">
                       Tăng trưởng doanh thu quý trượt 12 tháng (YoY)
@@ -354,12 +403,13 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
 
                 {/* 4. Tăng trưởng LNST quý gần nhất (YoY) */}
                 <IndicatorTooltip indicator="growth_np_latest">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("growth_np_latest")}
                       onChange={(e) => setLocal({ ...local, growth_np_latest: e.target.checked })}
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
                     <span>Tăng trưởng LNST quý gần nhất (YoY)</span>
                   </label>
@@ -367,12 +417,13 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
 
                 {/* 5. Tăng trưởng LNST quý liền trước (YoY) */}
                 <IndicatorTooltip indicator="growth_np_prev">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("growth_np_prev")}
                       onChange={(e) => setLocal({ ...local, growth_np_prev: e.target.checked })}
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
                     <span>Tăng trưởng LNST quý liền trước (YoY)</span>
                   </label>
@@ -380,12 +431,13 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
 
                 {/* 6. Tăng trưởng LNST quý trượt 12 tháng (YoY) */}
                 <IndicatorTooltip indicator="growth_np_ttm">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("growth_np_ttm")}
                       onChange={(e) => setLocal({ ...local, growth_np_ttm: e.target.checked })}
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
                     <span className="border-b border-dotted border-slate-600">
                       Tăng trưởng LNST quý trượt 12 tháng (YoY)
@@ -397,13 +449,19 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
 
             {/* NHÓM 4: Định giá */}
             <div className="mb-6 space-y-2.5">
-              <h5 className="text-xs font-semibold text-slate-400">Định giá</h5>
+              <div className="flex items-center gap-2">
+                <h5 className="text-xs font-semibold text-slate-400">Định giá</h5>
+                <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-400 border border-amber-500/20">
+                  Chưa có dữ liệu lịch sử
+                </span>
+              </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {/* 1. P/E */}
                 <IndicatorTooltip indicator="use_pe">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("use_pe")}
                       onChange={(e) =>
                         setLocal({
@@ -412,7 +470,7 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
                           max_pe: e.target.checked ? 18.0 : null,
                         })
                       }
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
                     <span>P/E</span>
                   </label>
@@ -420,9 +478,10 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
 
                 {/* 2. P/B */}
                 <IndicatorTooltip indicator="use_pb">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("use_pb")}
                       onChange={(e) =>
                         setLocal({
@@ -431,7 +490,7 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
                           max_pb: e.target.checked ? 2.5 : null,
                         })
                       }
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
                     <span>P/B</span>
                   </label>
@@ -439,12 +498,13 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
 
                 {/* 3. P/S */}
                 <IndicatorTooltip indicator="use_ps">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("use_ps")}
                       onChange={(e) => setLocal({ ...local, use_ps: e.target.checked })}
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
                     <span>P/S</span>
                   </label>
@@ -452,12 +512,13 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
 
                 {/* 4. ROA (Trượt 12 tháng) */}
                 <IndicatorTooltip indicator="use_roa">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("use_roa")}
                       onChange={(e) => setLocal({ ...local, use_roa: e.target.checked })}
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
                     <span>ROA (Trượt 12 tháng)</span>
                   </label>
@@ -465,9 +526,10 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
 
                 {/* 5. ROE (Trượt 12 tháng) */}
                 <IndicatorTooltip indicator="use_roe">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("use_roe")}
                       onChange={(e) =>
                         setLocal({
@@ -476,7 +538,7 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
                           min_roe: e.target.checked ? 12.0 : null,
                         })
                       }
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
                     <span>ROE (Trượt 12 tháng)</span>
                   </label>
@@ -484,12 +546,13 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
 
                 {/* 6. EPS (Trượt 12 tháng) */}
                 <IndicatorTooltip indicator="use_eps">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("use_eps")}
                       onChange={(e) => setLocal({ ...local, use_eps: e.target.checked })}
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
                     <span>EPS (Trượt 12 tháng)</span>
                   </label>
@@ -497,12 +560,13 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
 
                 {/* 7. Tăng trưởng EPS (YoY) */}
                 <IndicatorTooltip indicator="growth_eps">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("growth_eps")}
                       onChange={(e) => setLocal({ ...local, growth_eps: e.target.checked })}
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
                     <span>Tăng trưởng EPS (YoY)</span>
                   </label>
@@ -512,13 +576,19 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
 
             {/* NHÓM 5: Dòng tiền Cổ phiếu */}
             <div className="mb-2 space-y-2.5">
-              <h5 className="text-xs font-semibold text-slate-400">Dòng tiền Cổ phiếu</h5>
+              <div className="flex items-center gap-2">
+                <h5 className="text-xs font-semibold text-slate-400">Dòng tiền Cổ phiếu</h5>
+                <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-400 border border-amber-500/20">
+                  Chưa có dữ liệu lịch sử
+                </span>
+              </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {/* 1. GTGD nước ngoài mua ròng (Tỷ) */}
                 <IndicatorTooltip indicator="foreign_net_val">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("foreign_net_val")}
                       onChange={(e) =>
                         setLocal({
@@ -527,7 +597,7 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
                           foreign_net_buy: e.target.checked,
                         })
                       }
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
                     <span>GTGD nước ngoài mua ròng (Tỷ)</span>
                   </label>
@@ -535,12 +605,13 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
 
                 {/* 2. KLGD nước ngoài mua ròng */}
                 <IndicatorTooltip indicator="foreign_net_vol">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("foreign_net_vol")}
                       onChange={(e) => setLocal({ ...local, foreign_net_vol: e.target.checked })}
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
                     <span>KLGD nước ngoài mua ròng</span>
                   </label>
@@ -548,9 +619,10 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
 
                 {/* 3. GTGD tự doanh mua ròng (Tỷ) */}
                 <IndicatorTooltip indicator="prop_net_val">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("prop_net_val")}
                       onChange={(e) =>
                         setLocal({
@@ -559,7 +631,7 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
                           prop_net_buy: e.target.checked,
                         })
                       }
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
                     <span>GTGD tự doanh mua ròng (Tỷ)</span>
                   </label>
@@ -567,12 +639,13 @@ export const BuyConditionModal: React.FC<BuyConditionModalProps> = ({
 
                 {/* 4. KLGD tự doanh mua ròng */}
                 <IndicatorTooltip indicator="prop_net_vol">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-slate-300 hover:text-slate-100 select-none">
+                  <label className="flex items-center gap-2.5 cursor-not-allowed text-slate-500 opacity-50 select-none">
                     <input
                       type="checkbox"
+                      disabled
                       checked={selected.includes("prop_net_vol")}
                       onChange={(e) => setLocal({ ...local, prop_net_vol: e.target.checked })}
-                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700"
+                      className="accent-emerald-500 rounded h-4 w-4 bg-slate-950 border-slate-700 cursor-not-allowed"
                     />
                     <span>KLGD tự doanh mua ròng</span>
                   </label>

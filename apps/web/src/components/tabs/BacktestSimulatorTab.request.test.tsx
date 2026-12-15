@@ -205,3 +205,24 @@ it("starts empty, cancels modal drafts and keeps one changing explanation across
     use_advanced_settings:false,
   }));
 });
+
+it("keeps price_cross independent from EMA/BB and disables unsupported historical conditions", () => {
+  render(<BacktestSimulatorTab selectedSymbol="FPT" onSelectSymbol={() => {}} backtestResult={null} onRunBacktest={() => {}} loading={false} />);
+  fireEvent.click(screen.getByText("Phòng giả lập chiến lược"));
+
+  // 1. Buy modal: unsupported groups are disabled, and Giá cắt đường MA/EMA/BB only enables use_price_cross
+  fireEvent.click(screen.getByText("Thêm điều kiện Mua"));
+  expect((screen.getByLabelText(/^P\/E$/) as HTMLInputElement).disabled).toBe(true);
+  expect((screen.getByLabelText(/Vốn hóa \(Tỷ\)/) as HTMLInputElement).disabled).toBe(true);
+  expect((screen.getByLabelText(/GTGD nước ngoài mua ròng/) as HTMLInputElement).disabled).toBe(true);
+  expect((screen.getByLabelText(/Tăng trưởng doanh thu quý gần nhất/) as HTMLInputElement).disabled).toBe(true);
+
+  fireEvent.click(screen.getByText("Giá cắt đường MA/EMA/BB"));
+  fireEvent.click(screen.getByText(/Áp dụng điều kiện Mua \(1\)/));
+  expect(screen.queryByText(/Bollinger Bands \(20, 2\)/)).toBeNull();
+
+  // 2. Sell modal: flow conditions are disabled
+  fireEvent.click(screen.getByText("Thêm điều kiện bán"));
+  expect((screen.getByLabelText(/GTGD nước ngoài bán ròng/) as HTMLInputElement).disabled).toBe(true);
+  expect((screen.getByLabelText(/KLGD tự doanh bán ròng/) as HTMLInputElement).disabled).toBe(true);
+});

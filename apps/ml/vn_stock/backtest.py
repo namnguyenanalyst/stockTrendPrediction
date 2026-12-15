@@ -1779,7 +1779,7 @@ def evaluate_strategy_signals(
                 max_fvol = float(
                     buy_rules.get("max_foreign_buy_vol")
                     if buy_rules.get("max_foreign_buy_vol") is not None
-                    else (buy_rules.get("max_foreign_val") if buy_rules.get("max_foreign_val") is not None else 500.0)
+                    else (buy_rules.get("max_foreign_vol") if buy_rules.get("max_foreign_vol") is not None else 500.0)
                 )
                 f_vol_est = _get_foreign_buy_vol(df, i, symbol_meta)
                 active_buy_flags.append(bool(min_fvol <= f_vol_est <= max_fvol))

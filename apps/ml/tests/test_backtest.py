@@ -1450,6 +1450,37 @@ def test_portfolio_backtest_lstm_with_combination_rules(isolated_backtest_market
     assert len(res["portfolio_equity_curve"]) > 0
 
 
+def test_foreign_net_vol_uses_max_foreign_vol_not_max_foreign_val():
+    """Đảm bảo nhánh foreign_net_vol đọc đúng max_foreign_vol thay vì nhầm sang max_foreign_val."""
+    from vn_stock.backtest import evaluate_strategy_signals
+
+    df = pd.DataFrame(
+        {
+            "Date": pd.date_range("2024-01-01", periods=3, freq="B"),
+            "Open": [10.0, 10.0, 10.0],
+            "High": [10.5, 10.5, 10.5],
+            "Low": [9.5, 9.5, 9.5],
+            "Close": [10.0, 10.0, 10.0],
+            "Volume": [1000, 1000, 1000],
+            "SMA20": [10.0, 10.0, 10.0],
+            "SMA50": [10.0, 10.0, 10.0],
+            "RSI": [50.0, 50.0, 50.0],
+            "Foreign_Net_Vol": [5.0, 15.0, 25.0],
+        }
+    )
+    signals = evaluate_strategy_signals(
+        df,
+        buy_rules={
+            "foreign_net_vol": True,
+            "min_foreign_vol": 0.0,
+            "max_foreign_vol": 10.0,
+            "max_foreign_val": 9999.0,
+        },
+        sell_rules={},
+    )
+    assert list(signals) == [2, 1, 1]
+
+
 
 
 

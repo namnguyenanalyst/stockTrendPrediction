@@ -16,6 +16,8 @@ it("creates independent drafts and requires both sides even with market filters"
   expect(conditionIssue({}, {use_rsi:true})).toContain("Mua");
   expect(conditionIssue(buy,{use_ma:true,market_condition:"uptrend"})).toContain("VN-Index");
   expect(conditionIssue({...buy,rsi_min:60,rsi_max:30},{use_ma:true})).toBeTruthy();
+  expect(conditionIssue({use_pe:true},{use_ma:true})).toContain("chưa có dữ liệu lịch sử");
+  expect(conditionIssue(buy,{foreign_net_sell_val:true})).toContain("chưa có dữ liệu lịch sử");
 });
 
 it("counts legacy aliases once and ignores inactive thresholds", () => {
