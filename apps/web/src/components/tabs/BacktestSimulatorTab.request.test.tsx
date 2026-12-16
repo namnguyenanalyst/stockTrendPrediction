@@ -226,3 +226,34 @@ it("keeps price_cross independent from EMA/BB and disables unsupported historica
   expect((screen.getByLabelText(/GTGD nước ngoài bán ròng/) as HTMLInputElement).disabled).toBe(true);
   expect((screen.getByLabelText(/KLGD tự doanh bán ròng/) as HTMLInputElement).disabled).toBe(true);
 });
+
+it("validates initial capital when advanced settings are enabled and avoids OOS label claims", () => {
+  render(<BacktestSimulatorTab selectedSymbol="FPT" onSelectSymbol={() => {}} backtestResult={null} onRunBacktest={() => {}} loading={false} />);
+  fireEvent.click(screen.getByText("Phòng giả lập chiến lược"));
+
+  // Add valid buy and sell conditions
+  fireEvent.click(screen.getByText("Thêm điều kiện Mua"));
+  fireEvent.click(screen.getByText("MA"));
+  fireEvent.click(screen.getByText(/Áp dụng điều kiện Mua/));
+
+  fireEvent.click(screen.getByText("Thêm điều kiện bán"));
+  fireEvent.click(screen.getByText(/Chốt lời \(Take Profit\)/));
+  fireEvent.click(screen.getByText(/Áp dụng điều kiện Bán/));
+
+  const run = () => screen.getByRole("button", { name: /CHẠY KIỂM THỬ/ }) as HTMLButtonElement;
+  expect(run().disabled).toBe(false);
+
+  // Enable advanced settings
+  fireEvent.click(screen.getByTitle("Bật cài đặt nâng cao"));
+  expect(screen.queryByText(/OOS/)).toBeNull();
+
+  // Set invalid capital (< 10,000,000)
+  const capInput = screen.getByLabelText("Vốn đầu tư ban đầu (VNĐ)") as HTMLInputElement;
+  fireEvent.change(capInput, { target: { value: "5000000" } });
+  expect(screen.getByText(/Vốn đầu tư ban đầu phải từ 10\.000\.000 VNĐ trở lên/)).toBeTruthy();
+  expect(run().disabled).toBe(true);
+
+  // Restore valid capital
+  fireEvent.change(capInput, { target: { value: "150000000" } });
+  expect(run().disabled).toBe(false);
+});

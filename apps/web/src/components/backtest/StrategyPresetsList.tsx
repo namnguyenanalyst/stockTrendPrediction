@@ -34,17 +34,6 @@ export const StrategyPresetsList: React.FC<StrategyPresetsListProps> = ({
             </p>
           </div>
         </div>
-
-        <div className="flex items-center gap-2 text-xs text-slate-400">
-          <span className="flex items-center gap-1 rounded bg-slate-800/80 px-2.5 py-1 border border-slate-700">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-            Có sẵn Take Profit &amp; Stop Loss
-          </span>
-          <span className="flex items-center gap-1 rounded bg-slate-800/80 px-2.5 py-1 border border-slate-700">
-            <Zap className="h-3.5 w-3.5 text-amber-400" />
-            1-Click Nạp &amp; Chạy thử
-          </span>
-        </div>
       </div>
 
       {/* Lưới các thẻ Card Chiến thuật mẫu (Clean & Streamlined) */}
@@ -127,7 +116,7 @@ export const StrategyPresetsList: React.FC<StrategyPresetsListProps> = ({
                   className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-500/10 py-2 text-xs font-bold text-emerald-400 border border-emerald-500/30 transition-all hover:bg-emerald-500 hover:text-slate-950 active:scale-95 disabled:opacity-50 cursor-pointer"
                 >
                   <TrendingUp className="h-3.5 w-3.5" />
-                  <span>Nạp vào Phòng giả lập chiến lược</span>
+                  <span>Nạp</span>
                 </button>
               </div>
             </div>

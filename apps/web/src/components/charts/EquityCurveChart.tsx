@@ -118,7 +118,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = ({
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-2 text-xs">
         <div className="flex items-center gap-4">
           <span className="flex items-center gap-1.5 font-semibold text-emerald-400">
-            <span className="h-0.5 w-3.5 bg-emerald-400" /> {strategyLabel || "Chiến lược AI (Đo lường OOS)"}
+            <span className="h-0.5 w-3.5 bg-emerald-400" /> {strategyLabel || "Chiến lược kết hợp AI (Mô phỏng lịch sử)"}
           </span>
           <span className="flex items-center gap-1.5 font-medium text-cyan-400">
             <span className="h-0.5 w-3.5 bg-cyan-400" /> Buy & Hold Benchmark

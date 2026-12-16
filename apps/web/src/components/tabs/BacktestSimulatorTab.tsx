@@ -158,6 +158,11 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
   const [hint, setHint] = useState<string | null>(null);
   const guide = { current: hint, select: setHint, ai: useAdvancedSettings };
   const issue = conditionIssue(buyConditions, sellConditions);
+  const capitalIssue =
+    useAdvancedSettings && (!Number.isFinite(initialCapital) || initialCapital < 10_000_000)
+      ? "Vốn đầu tư ban đầu phải từ 10.000.000 VNĐ trở lên."
+      : "";
+  const formIssue = issue || capitalIssue;
 
   function applyConditions(side: Side, next: BacktestConditionFilter) {
     const previous = activeConditions(side === "buy" ? buyConditions : sellConditions, side);
@@ -330,7 +335,7 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
   // Xử lý Chạy kiểm thử nâng cao toàn diện (Chuẩn DNSE)
   const handleRunAdvancedSimulation = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (issue) return;
+    if (formIssue) return;
 
     // Kiểm tra ràng buộc dải ngày <= 365 ngày
     const dateValidation = validateDateRange(startDate, endDate);
@@ -620,7 +625,10 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
     const sell: BacktestConditionFilter = strat.sell_conditions
       ? { ...strat.sell_conditions, condition_logic: strat.sell_conditions.condition_logic ?? "AND" }
       : createEmptyStrategyConditions().sell;
-    const canRun = runImmediately && !conditionIssue(buy, sell);
+    const loadedCapitalOk =
+      !(strat.use_advanced_settings ?? false) ||
+      (Number.isFinite(strat.initial_capital) && strat.initial_capital >= 10_000_000);
+    const canRun = runImmediately && !conditionIssue(buy, sell) && loadedCapitalOk;
     setActiveStrategyId(strat.id);
     setStrategyName(strat.name);
     setScopeType(strat.scope_type);
@@ -1167,30 +1175,34 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
                         <div className="space-y-2.5">
                           {/* Vốn ban đầu */}
                           <div>
-                            <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                            <label htmlFor="advanced-initial-capital" className="block text-[11px] font-medium text-slate-400 mb-1">
                               Vốn đầu tư ban đầu (VNĐ)
                             </label>
                             <input
+                              id="advanced-initial-capital"
                               type="number"
                               step="10000000"
                               min="10000000"
-                              value={initialCapital}
-                              onChange={(e) => setInitialCapital(Number(e.target.value))}
+                              value={Number.isFinite(initialCapital) && initialCapital > 0 ? initialCapital : ""}
+                              onChange={(e) =>
+                                setInitialCapital(e.target.value === "" ? 0 : Number(e.target.value))
+                              }
                               className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-slate-100 focus:border-emerald-500 focus:outline-none"
                             />
                           </div>
 
                           {/* Mô hình AI */}
                           <div>
-                            <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                            <label htmlFor="advanced-ai-model" className="block text-[11px] font-medium text-slate-400 mb-1">
                               Mô hình dự báo tín hiệu AI
                             </label>
                             <select
+                              id="advanced-ai-model"
                               value={modelType}
                               onChange={(e) => setModelType(e.target.value as "lightgbm" | "lstm")}
                               className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-slate-100 focus:border-emerald-500 focus:outline-none"
                             >
-                              <option value="lightgbm">LightGBM (Kiểm định mẫu ngoài OOS)</option>
+                              <option value="lightgbm">LightGBM (Mô hình cây quyết định GBDT)</option>
                               <option value="lstm">PyTorch LSTM (Mô hình chuỗi đa biến)</option>
                             </select>
                           </div>
@@ -1216,11 +1228,11 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
                   )}
                 </div>
 
-                {issue && <p role="status" className="text-xs text-slate-400">{issue}</p>}
+                {formIssue && <p role="status" className="text-xs text-slate-400">{formIssue}</p>}
                 <button
                   type="button"
                   onClick={handleRunAdvancedSimulation}
-                  disabled={isLoading || !!issue || !validateDateRange(startDate, endDate).isValid}
+                  disabled={isLoading || !!formIssue || !validateDateRange(startDate, endDate).isValid}
                   className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 py-2.5 text-xs font-bold text-slate-950 enabled:hover:bg-emerald-400 disabled:bg-slate-800 disabled:text-slate-400 disabled:cursor-not-allowed disabled:shadow-none transition-all shadow-md shadow-emerald-500/10 cursor-pointer"
                 >
                   {isLoading ? (
@@ -1629,7 +1641,7 @@ export const BacktestSimulatorTab: React.FC<BacktestSimulatorTabProps> = ({
                             : initialCapital
                         }
                         height={320}
-                        strategyLabel={useAdvancedSettings ? "Chiến lược AI (Đo lường OOS)" : "Chiến lược (Quy tắc lọc)"}
+                        strategyLabel={useAdvancedSettings ? "Chiến lược kết hợp AI (Mô phỏng lịch sử)" : "Chiến lược (Quy tắc lọc)"}
                         strategyShortLabel={useAdvancedSettings ? "AI" : "Chiến lược"}
                       />
                       <DrawdownChart
